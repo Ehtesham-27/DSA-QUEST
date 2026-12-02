@@ -1,0 +1,17 @@
+package com.questdsa.entity.battle;
+
+public enum BattleVerdict {
+    QUEUED,
+    COMPILING,
+    RUNNING,
+    ACCEPTED,
+    WRONG_ANSWER,
+    PARTIAL,
+    COMPILATION_ERROR,
+    RUNTIME_ERROR,
+    TIME_LIMIT_EXCEEDED,
+    MEMORY_LIMIT_EXCEEDED,
+    OUTPUT_LIMIT_EXCEEDED,
+    INTERNAL_ERROR,
+    CANCELLED
+}

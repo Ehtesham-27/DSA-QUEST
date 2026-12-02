@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: questdsa-backend
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: false
+    show-sql: false
+    open-in-view: false
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+
+server:
+  port: ${SERVER_PORT:8080}
+
+app:
+  jwt:
+    access-token-expiration-ms: ${JWT_ACCESS_EXPIRATION_MS:900000} # 15 minutes
+    refresh-token-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000} # 7 days
+  security:
+    cookie:
+      name: questdsa_refresh_token
+      http-only: true
+      path: /api/auth
+      max-age-seconds: 604800 # 7 days
+    google:
+      client-id: ${GOOGLE_CLIENT_ID:}
+
+questdsa:
+  execution:
+    provider: ${CODE_EXECUTION_PROVIDER:mock}
+    max-source-length: 65536
+    submission-rate-limit-seconds: 3
+    judge0:
+      api-url: ${JUDGE0_API_URL:https://judge0-ce.p.rapidapi.com}
+      api-key: ${JUDGE0_API_KEY:}
+      rapidapi-host: ${JUDGE0_RAPIDAPI_HOST:judge0-ce.p.rapidapi.com}
+
