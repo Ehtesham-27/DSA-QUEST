@@ -17,7 +17,7 @@ export function parseExcelFile(buffer: ArrayBuffer): ImportResult {
   const roadmapSheet = wb.Sheets[wb.SheetNames[0]];
   const roadmapRaw: any[][] = XLSX.utils.sheet_to_json(roadmapSheet, { header: 1 });
   const roadmap: RoadmapTopic[] = [];
-  
+
   // Find header row
   let headerRowIdx = -1;
   for (let i = 0; i < roadmapRaw.length; i++) {
@@ -86,7 +86,7 @@ export function parseExcelFile(buffer: ArrayBuffer): ImportResult {
       const excelRow = i + 1; // 1-based
       const linkCellRef = XLSX.utils.encode_cell({ r: excelRow, c: 5 });
       let link = hyperlinks[linkCellRef] || '';
-      
+
       // If no hyperlink found via cell reference, try to extract from value
       if (!link && row[5]) {
         const val = String(row[5]);
@@ -121,7 +121,7 @@ export function parseExcelFile(buffer: ArrayBuffer): ImportResult {
   }
 
   report.push(`DSA Sheet: ${questions.length} questions extracted.`);
-  
+
   // Validate count
   if (questions.length !== 180) {
     report.push(`WARNING: Expected 180 questions, got ${questions.length}.`);
@@ -187,9 +187,4 @@ export function parseExcelFile(buffer: ArrayBuffer): ImportResult {
   }
 
   return { questions, roadmap, patterns, report };
-}
-
-// Generate initial data from embedded JSON (fallback when no Excel file is provided)
-export function generateInitialData(): ImportResult | null {
-  return null; // Must import from Excel
 }

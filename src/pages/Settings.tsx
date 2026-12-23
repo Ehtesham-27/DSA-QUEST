@@ -8,7 +8,8 @@ import { ClayCard, ClayButton, ClayIconBox } from '../components/ui/ClayComponen
 import MigrationModal from '../components/ui/MigrationModal';
 import { useApp } from '../hooks/useAppState';
 import { parseExcelFile } from '../data/importExcel';
-import { exportBackupJSON, importBackupJSON, clearState } from '../services/database';
+import { exportBackupJSON, importBackupJSON } from '../services/backup';
+import { clearState } from '../services/userDatabase';
 import { XP_REWARDS, LEVELS } from '../types';
 import * as XLSX from 'xlsx';
 

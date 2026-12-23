@@ -25,10 +25,6 @@ export function setAccessToken(token: string | null): void {
   inMemoryAccessToken = token;
 }
 
-export function getAccessToken(): string | null {
-  return inMemoryAccessToken;
-}
-
 export function setOnAuthFailed(callback: () => void): void {
   onAuthFailedCallback = callback;
 }

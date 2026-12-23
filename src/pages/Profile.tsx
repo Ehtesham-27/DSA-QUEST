@@ -11,7 +11,7 @@ import {
 import { useAuth } from '../hooks/useAuth';
 import { useApp } from '../hooks/useAppState';
 import { getTotalXP, getCurrentLevel } from '../services/xpService';
-import { getStreakInfo } from '../services/achievementService';
+import { getStreakInfo } from '../services/streakService';
 import { AVATAR_OPTIONS, type AvatarId } from '../types/auth';
 
 const container = { hidden: {}, show: { transition: { staggerChildren: 0.05 } } };

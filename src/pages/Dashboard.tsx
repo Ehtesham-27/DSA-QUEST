@@ -8,7 +8,7 @@ import {
 import { ClayCard, ClayButton, ClayProgress, DifficultyBadge } from '../components/ui/ClayComponents';
 import { useApp } from '../hooks/useAppState';
 import { getTotalXP, getCurrentLevel } from '../services/xpService';
-import { getStreakInfo } from '../services/achievementService';
+import { getStreakInfo } from '../services/streakService';
 import { getChallengeDay, getDayProgress, generateChallengeAssignments } from '../services/challengeService';
 
 const container = { hidden: {}, show: { transition: { staggerChildren: 0.06 } } };

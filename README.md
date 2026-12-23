@@ -34,6 +34,7 @@ QUESTDSA is a full-stack Data Structures and Algorithms (DSA) learning, adaptive
 questdsa/
 ├── src/                        # React + TypeScript SPA frontend
 │   ├── components/             # Layout, route guards, UI components, Google Sign-In
+│   ├── state/                  # State initialization and reducer
 │   ├── hooks/                  # AuthProvider (in-memory JWT) & AppProvider state
 │   ├── pages/                  # Dashboard, Roadmap, Missions, Questions, Revision, Analytics, Battles
 │   └── services/api/           # Typed REST API client with single-flight token refresh
@@ -45,11 +46,13 @@ questdsa/
 │       ├── application-prod.yml# Strict fail-secure production configuration
 │       └── db/migration/       # Flyway SQL schema & seed migrations (V1–V8)
 ├── docs/                       # Local setup & security documentation
-├── scripts/                    # Portable Python catalog & migration utilities
+├── scripts/                    # Catalog utilities and roadmap smoke test
 └── .env.example                # Environment variable template (placeholders only)
 ```
 
 ---
+
+The catalog source is `DSA_Complete_Roadmap.xlsx`. With Python and `openpyxl` installed, run `python scripts/audit_catalog.py` to inspect it and `python scripts/update_initial_data.py` to refresh the frontend data. Review the generated diff before committing. Backend catalog changes go in a new Flyway migration. Keep applied SQL files unchanged.
 
 ## Prerequisites
 

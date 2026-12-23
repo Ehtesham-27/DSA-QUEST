@@ -5,7 +5,6 @@ import type { PasswordStrength } from '../types/auth';
 
 const PBKDF2_ITERATIONS = 100000;
 const SALT_BYTES = 16;
-const TOKEN_BYTES = 32;
 
 /** Convert byte array to hexadecimal string */
 function bytesToHex(bytes: Uint8Array): string {
@@ -28,13 +27,6 @@ export function generateSalt(): string {
   const salt = new Uint8Array(SALT_BYTES);
   window.crypto.getRandomValues(salt);
   return bytesToHex(salt);
-}
-
-/** Generate a cryptographically secure random session token */
-export function generateSessionToken(): string {
-  const token = new Uint8Array(TOKEN_BYTES);
-  window.crypto.getRandomValues(token);
-  return bytesToHex(token);
 }
 
 /**
