@@ -4,42 +4,19 @@ import {
   useReducer,
   useEffect,
   useCallback,
-  useState,
   type ReactNode,
 } from 'react';
-import type {
-  AppState,
-  Question,
-  QuestionStatus,
-  XPTransaction,
-  Achievement,
-  RevisionRecord,
-  StreakRecord,
-  ActivityRecord,
-  DayAssignment,
-} from '../types';
+import type { AppState, QuestionStatus } from '../types';
 import { getDefaultState } from '../state/defaultState';
 import { reducer, type Action } from '../state/reducer';
+import { loadAppState, loadActivity, toRevision } from '../state/loadAppState';
 import { useAuth } from './useAuth';
-import { INITIAL_QUESTIONS, INITIAL_ROADMAP, INITIAL_PATTERNS } from '../data/initialData';
-import { generateChallengeAssignments } from '../services/challengeService';
-import {
-  questionApi,
-  progressApi,
-  challengeApi,
-  roadmapApi,
-  revisionApi,
-  gamificationApi,
-  activityApi,
-  userApi,
-  type BackendProgressStatus,
-  type QuestionProgressResponse,
-} from '../services/api';
+import { progressApi, toBackendStatus } from '../services/api/progressApi';
+import { revisionApi } from '../services/api/revisionApi';
 
 interface AppContextType {
   state: AppState;
   dispatch: React.Dispatch<Action>;
-  completeQuestion: (questionId: number) => Promise<void>;
   updateQuestionStatus: (questionId: number, status: QuestionStatus) => Promise<void>;
   updateNotes: (questionId: number, notes: string) => Promise<void>;
   toggleRevision: (questionId: number) => Promise<void>;
@@ -49,211 +26,25 @@ interface AppContextType {
   deleteRevisionRecord: (revisionId: string) => Promise<void>;
   setActiveRoadmapState: (durationDays: number, startDate?: string) => void;
   refreshAllData: () => Promise<void>;
-  isLoading: boolean;
 }
 
 const AppContext = createContext<AppContextType | null>(null);
 
-function toBackendStatus(status: QuestionStatus): BackendProgressStatus {
-  switch (status) {
-    case 'Done': return 'DONE';
-    case 'In Progress': return 'IN_PROGRESS';
-    default: return 'NOT_STARTED';
-  }
-}
-
 export function AppProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [state, dispatch] = useReducer(reducer, undefined, getDefaultState);
-  const [isLoading, setIsLoading] = useState(true);
 
   const fetchBackendData = useCallback(async () => {
     if (!user) {
       dispatch({ type: 'LOAD_STATE', payload: getDefaultState() });
-      setIsLoading(false);
       return;
     }
 
     try {
-      const [
-        questionsRes,
-        progressRes,
-        challengeDaysRes,
-        revisionsRes,
-        xpHistoryRes,
-        achievementsRes,
-        streakHistoryRes,
-        activityRes,
-        settingsRes,
-        activeRoadmapRes,
-      ] = await Promise.all([
-        questionApi.getQuestions({ size: 500 }).catch(() => null),
-        progressApi.getAllProgress().catch(() => []),
-        challengeApi.getDays().catch(() => []),
-        revisionApi.getRevisions({ size: 200 }).catch(() => null),
-        gamificationApi.getXpHistory({ size: 100 }).catch(() => null),
-        gamificationApi.getAchievements().catch(() => []),
-        gamificationApi.getStreakHistory().catch(() => []),
-        activityApi.getActivityLog(0, 50).catch(() => null),
-        userApi.getSettings().catch(() => null),
-        roadmapApi.getActiveRoadmap().catch(() => null),
-      ]);
-
-      const progressMap = new Map<number, QuestionProgressResponse>();
-      if (Array.isArray(progressRes)) {
-        progressRes.forEach(p => progressMap.set(p.questionId, p));
-      }
-
-      // Merge backend questions or default 180 questions with user progress
-      const baseQuestions: Question[] = (questionsRes?.content && questionsRes.content.length > 0)
-        ? questionsRes.content.map((q: any) => {
-            const prog = progressMap.get(q.id);
-            const status: QuestionStatus =
-              prog?.status === 'DONE' ? 'Done' :
-              prog?.status === 'IN_PROGRESS' ? 'In Progress' : 'Not Started';
-            return {
-              id: q.id,
-              topic: q.topicName || q.topic || 'General',
-              section: q.section || '',
-              problem: q.title || q.problem || q.problemName || `Question #${q.id}`,
-              difficulty: (q.difficulty || 'Easy') as 'Easy' | 'Medium' | 'Hard',
-              link: q.leetcodeUrl || q.link || q.problemUrl || '',
-              keyIdea: q.keyIdea || '',
-              pattern: q.pattern || q.patternName || '',
-              status,
-              notes: prog?.notes || '',
-              dateSolved: prog?.dateSolved || null,
-              markedForRevision: !!prog?.markedForRevision,
-              markedForReattempt: !!prog?.markedForReattempt,
-            };
-          })
-        : INITIAL_QUESTIONS.map(q => {
-            const prog = progressMap.get(q.id);
-            if (prog) {
-              const status: QuestionStatus =
-                prog.status === 'DONE' ? 'Done' :
-                prog.status === 'IN_PROGRESS' ? 'In Progress' : 'Not Started';
-              return {
-                ...q,
-                status,
-                notes: prog.notes || '',
-                dateSolved: prog.dateSolved || null,
-                markedForRevision: !!prog.markedForRevision,
-                markedForReattempt: !!prog.markedForReattempt,
-              };
-            }
-            return q;
-          });
-
-      // Challenge assignments — prefer active roadmap days over legacy challenge_days
-      let assignments: DayAssignment[] = [];
-      let totalDays = 30;
-      let challengeStartDate: string | null = settingsRes?.challengeStartDate || null;
-
-      // If active roadmap is present, prioritize its duration and start date
-      if (activeRoadmapRes) {
-        totalDays = activeRoadmapRes.durationDays || 30;
-        challengeStartDate = activeRoadmapRes.startDate || challengeStartDate;
-      }
-
-      if (challengeDaysRes && challengeDaysRes.length > 0) {
-        // Backend now bridges active roadmap into /api/challenge/days when roadmap exists
-        assignments = challengeDaysRes.map(cd => ({
-          day: cd.dayNumber,
-          questionIds: cd.questions.map((q: any) => q.questionId),
-        }));
-        if (!activeRoadmapRes || challengeDaysRes.length === totalDays) {
-          totalDays = challengeDaysRes.length;
-        }
-        if (!challengeStartDate) {
-          challengeStartDate = new Date().toISOString().split('T')[0];
-        }
-      }
-
-      // Guarantee assignments strictly matches totalDays and distributes all questions
-      if (assignments.length !== totalDays || assignments.length === 0) {
-        assignments = generateChallengeAssignments(baseQuestions, totalDays);
-      }
-
-      // Revisions
-      const revisionsList: RevisionRecord[] = (revisionsRes?.content || []).map(r => ({
-        id: r.id,
-        questionId: r.questionId,
-        status: r.status === 'COMPLETED' ? 'Completed' : 'Scheduled',
-        scheduledDate: r.scheduledDate,
-        completedDate: r.completedDate,
-        mistakes: r.mistakes || '',
-        correctApproach: r.correctApproach || '',
-        attemptCount: r.attemptCount,
-        createdAt: r.createdAt,
-      }));
-
-      // XP transactions
-      const xpTxns: XPTransaction[] = (xpHistoryRes?.content || []).map(tx => ({
-        id: tx.id,
-        type: tx.type === 'ACHIEVEMENT' ? 'milestone' :
-              tx.type === 'QUESTION' ? 'question' :
-              tx.type === 'CHALLENGE_DAY' ? 'daily-bonus' : 'streak-bonus',
-        amount: tx.amount,
-        description: tx.description,
-        timestamp: tx.earnedAt,
-        questionId: tx.questionId ?? undefined,
-        day: tx.challengeDay ?? undefined,
-      }));
-
-      // Achievements
-      const achievementsList: Achievement[] = (achievementsRes || []).map(a => ({
-        id: a.id as any,
-        name: a.name,
-        description: a.description,
-        unlocked: a.unlocked,
-        unlockedAt: a.unlockedAt,
-      }));
-
-      // Streak history
-      const streakHistoryList: StreakRecord[] = (streakHistoryRes || []).map(s => ({
-        date: s.date,
-        questionsCompleted: s.questionsCompleted,
-      }));
-
-      // Activity log
-      const activityList: ActivityRecord[] = (activityRes?.content || []).map(act => ({
-        id: act.id,
-        type: act.activityType === 'ACHIEVEMENT_UNLOCKED' ? 'achievement' :
-              act.activityType === 'REVISION_COMPLETED' ? 'revision' : 'status-change',
-        description: act.description,
-        timestamp: act.createdAt,
-      }));
-
-      const loadedState: AppState = {
-        questions: baseQuestions,
-        roadmap: INITIAL_ROADMAP,
-        patterns: INITIAL_PATTERNS,
-        challenge: {
-          startDate: challengeStartDate || settingsRes?.challengeStartDate || new Date().toISOString().split('T')[0],
-          assignments,
-          totalDays,
-        },
-        xpTransactions: xpTxns,
-        achievements: achievementsList,
-        streakHistory: streakHistoryList,
-        revisions: revisionsList,
-        activityLog: activityList,
-        settings: {
-          challengeStartDate: settingsRes?.challengeStartDate || user.challengeStartDate || null,
-          theme: (settingsRes?.theme as 'light' | 'dark') || 'light',
-          soundEffects: settingsRes?.soundEffects ?? true,
-          reducedMotion: settingsRes?.reducedMotion ?? false,
-          notifications: settingsRes?.notifications ?? true,
-        },
-        isImported: true,
-      };
-
+      const loadedState = await loadAppState(user);
       dispatch({ type: 'LOAD_STATE', payload: loadedState });
     } catch (err) {
       console.error('Failed to load state from backend:', err);
-    } finally {
-      setIsLoading(false);
     }
   }, [user]);
 
@@ -265,49 +56,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Refresh gamification & activity state silently
   const refreshGamification = useCallback(async () => {
     try {
-      const [_xpHistory, achievements, streaks, activity] = await Promise.all([
-        gamificationApi.getXpHistory({ size: 100 }).catch(() => null),
-        gamificationApi.getAchievements().catch(() => []),
-        gamificationApi.getStreakHistory().catch(() => []),
-        activityApi.getActivityLog(0, 50).catch(() => null),
-      ]);
-
-      if (achievements && achievements.length > 0) {
-        dispatch({
-          type: 'UPDATE_ACHIEVEMENTS',
-          payload: achievements.map(a => ({
-            id: a.id as any,
-            name: a.name,
-            description: a.description,
-            unlocked: a.unlocked,
-            unlockedAt: a.unlockedAt,
-          })),
-        });
-      }
-
-      if (streaks && streaks.length > 0) {
-        dispatch({
-          type: 'UPDATE_STREAK',
-          payload: streaks.map(s => ({
-            date: s.date,
-            questionsCompleted: s.questionsCompleted,
-          })),
-        });
-      }
-
-      if (activity?.content) {
-        activity.content.forEach(act => {
-          dispatch({
-            type: 'ADD_ACTIVITY',
-            payload: {
-              id: act.id,
-              type: act.activityType === 'ACHIEVEMENT_UNLOCKED' ? 'achievement' :
-                    act.activityType === 'REVISION_COMPLETED' ? 'revision' : 'status-change',
-              description: act.description,
-              timestamp: act.createdAt,
-            },
-          });
-        });
+      const { achievements, streakHistory, activityLog } = await loadActivity();
+      if (achievements.length) dispatch({ type: 'UPDATE_ACHIEVEMENTS', payload: achievements });
+      if (streakHistory.length) dispatch({ type: 'UPDATE_STREAK', payload: streakHistory });
+      for (const entry of activityLog) {
+        dispatch({ type: 'ADD_ACTIVITY', payload: entry });
       }
     } catch {
       // Ignore background refresh errors
@@ -330,10 +83,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       fetchBackendData();
     }
   }, [fetchBackendData, refreshGamification]);
-
-  const completeQuestion = useCallback(async (questionId: number) => {
-    await updateQuestionStatus(questionId, 'Done');
-  }, [updateQuestionStatus]);
 
   const updateNotes = useCallback(async (questionId: number, notes: string) => {
     dispatch({ type: 'UPDATE_QUESTION_NOTES', payload: { questionId, notes } });
@@ -380,19 +129,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         correctApproach,
       });
 
-      const newRecord: RevisionRecord = {
-        id: res.id,
-        questionId: res.questionId,
-        status: res.status === 'COMPLETED' ? 'Completed' : 'Scheduled',
-        scheduledDate: res.scheduledDate,
-        completedDate: res.completedDate,
-        mistakes: res.mistakes,
-        correctApproach: res.correctApproach,
-        attemptCount: res.attemptCount,
-        createdAt: res.createdAt,
-      };
-
-      dispatch({ type: 'ADD_REVISION', payload: newRecord });
+      dispatch({ type: 'ADD_REVISION', payload: toRevision(res) });
       // Keep question's markedForRevision flag in sync
       dispatch({ type: 'TOGGLE_REVISION', payload: { questionId } });
     } catch (err) {
@@ -404,18 +141,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const completeRevisionRecord = useCallback(async (revisionId: string) => {
     try {
       const res = await revisionApi.completeRevision(revisionId);
-      const updated: RevisionRecord = {
-        id: res.id,
-        questionId: res.questionId,
-        status: 'Completed',
-        scheduledDate: res.scheduledDate,
-        completedDate: res.completedDate,
-        mistakes: res.mistakes,
-        correctApproach: res.correctApproach,
-        attemptCount: res.attemptCount,
-        createdAt: res.createdAt,
-      };
-      dispatch({ type: 'UPDATE_REVISION', payload: updated });
+      dispatch({ type: 'UPDATE_REVISION', payload: toRevision({ ...res, status: 'COMPLETED' }) });
       await refreshGamification();
     } catch (err) {
       console.error('Failed to complete revision on backend:', err);
@@ -442,7 +168,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       value={{
         state,
         dispatch,
-        completeQuestion,
         updateQuestionStatus,
         updateNotes,
         toggleRevision,
@@ -452,7 +177,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         deleteRevisionRecord,
         setActiveRoadmapState,
         refreshAllData: fetchBackendData,
-        isLoading,
       }}
     >
       {children}

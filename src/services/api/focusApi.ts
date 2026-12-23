@@ -18,10 +18,6 @@ export const focusApi = {
     return api.get<FocusSessionResponse | null>('/api/focus/active');
   },
 
-  getSessions: (): Promise<FocusSessionResponse[]> => {
-    return api.get<FocusSessionResponse[]>('/api/focus/sessions');
-  },
-
   getSummary: (): Promise<FocusSummaryResponse> => {
     return api.get<FocusSummaryResponse>('/api/focus/summary');
   },

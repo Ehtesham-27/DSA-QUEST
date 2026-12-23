@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Calendar, Target, CheckCircle2 } from 'lucide-react';
 import { ClayCard, ClayButton, UserAvatarIcon } from '../components/ui/ClayComponents';
-import { challengeApi } from '../services/api';
+import { challengeApi } from '../services/api/challengeApi';
 import { useAuth } from '../hooks/useAuth';
 import { useApp } from '../hooks/useAppState';
 import { AVATAR_OPTIONS, type AvatarId } from '../types/auth';

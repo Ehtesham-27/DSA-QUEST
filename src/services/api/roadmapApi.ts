@@ -1,13 +1,5 @@
 import { api } from './client';
-import type {
-  CreateRoadmapRequest,
-  AcceptReplanRequest,
-  RoadmapOverviewResponse,
-  RoadmapDayResponse,
-  RoadmapTodayResponse,
-  ReplanProposalResponse,
-  RoadmapPreviewResponse,
-} from './types';
+import type { CreateRoadmapRequest, AcceptReplanRequest, RoadmapOverviewResponse, ReplanProposalResponse, RoadmapPreviewResponse } from './types';
 
 export const roadmapApi = {
   previewSchedule: (data: CreateRoadmapRequest): Promise<RoadmapPreviewResponse> => {
@@ -20,14 +12,6 @@ export const roadmapApi = {
 
   getActiveRoadmap: (): Promise<RoadmapOverviewResponse> => {
     return api.get<RoadmapOverviewResponse>('/api/roadmap/active');
-  },
-
-  getTodayTasks: (): Promise<RoadmapTodayResponse> => {
-    return api.get<RoadmapTodayResponse>('/api/roadmap/today');
-  },
-
-  getRoadmapDays: (roadmapId: number): Promise<RoadmapDayResponse[]> => {
-    return api.get<RoadmapDayResponse[]>(`/api/roadmap/${roadmapId}/days`);
   },
 
   getReplanProposal: (roadmapId: number): Promise<ReplanProposalResponse> => {

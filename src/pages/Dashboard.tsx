@@ -9,7 +9,8 @@ import { ClayCard, ClayButton, ClayProgress, DifficultyBadge } from '../componen
 import { useApp } from '../hooks/useAppState';
 import { getTotalXP, getCurrentLevel } from '../services/xpService';
 import { getStreakInfo } from '../services/streakService';
-import { getChallengeDay, getDayProgress, generateChallengeAssignments } from '../services/challengeService';
+import { useChallengeSchedule } from '../hooks/useChallengeSchedule';
+import { getDayProgress } from '../services/challengeService';
 
 const container = { hidden: {}, show: { transition: { staggerChildren: 0.06 } } };
 const item = { hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0 } };
@@ -21,18 +22,7 @@ export default function Dashboard() {
   const totalXP = useMemo(() => getTotalXP(xpTransactions), [xpTransactions]);
   const level = useMemo(() => getCurrentLevel(totalXP), [totalXP]);
   const streak = useMemo(() => getStreakInfo(streakHistory), [streakHistory]);
-  const totalDays = challenge.totalDays || 30;
-  const currentDay = useMemo(() => {
-    const cd = getChallengeDay(challenge.startDate);
-    return cd < 1 ? 1 : cd;
-  }, [challenge.startDate]);
-
-  const effectiveAssignments = useMemo(() => {
-    if (challenge.assignments && challenge.assignments.length === totalDays) {
-      return challenge.assignments;
-    }
-    return generateChallengeAssignments(questions, totalDays);
-  }, [challenge.assignments, totalDays, questions]);
+  const { totalDays, currentDay, effectiveAssignments } = useChallengeSchedule(challenge, questions);
 
   const solved = questions.filter(q => q.status === 'Done').length;
   const inProgress = questions.filter(q => q.status === 'In Progress').length;

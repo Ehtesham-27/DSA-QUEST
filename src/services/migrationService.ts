@@ -1,17 +1,12 @@
 // ===== SAFE INDEXEDDB TO BACKEND DATA MIGRATION ENGINE =====
 import { getAuthDB, getAllUsers, loadUserState, updateUserRecord } from './userDatabase';
 import { verifyPassword } from './authCrypto';
-import {
-  authApi,
-  progressApi,
-  revisionApi,
-  userApi,
-  type BackendProgressStatus,
-  type QuestionProgressResponse,
-  type RevisionResponse,
-} from './api';
+import { authApi } from './api/authApi';
+import { progressApi, toBackendStatus } from './api/progressApi';
+import { revisionApi } from './api/revisionApi';
+import { userApi } from './api/userApi';
+import type { QuestionProgressResponse, RevisionResponse } from './api/types';
 import type { User } from '../types/auth';
-import type { QuestionStatus } from '../types';
 
 export interface MigrationSummary {
   hasLocalUsers: boolean;
@@ -29,21 +24,13 @@ export interface MigrationResult {
   message: string;
 }
 
-function toBackendStatus(status: QuestionStatus): BackendProgressStatus {
-  switch (status) {
-    case 'Done': return 'DONE';
-    case 'In Progress': return 'IN_PROGRESS';
-    default: return 'NOT_STARTED';
-  }
-}
-
 /**
  * Checks IndexedDB for existing legacy user accounts and migration status.
  */
 export async function checkLocalMigrationStatus(): Promise<MigrationSummary> {
   try {
     const users = await getAllUsers();
-    const unmigrated = users.filter(u => !(u as any).migratedToBackend);
+    const unmigrated = users.filter(u => !u.migratedToBackend);
     return {
       hasLocalUsers: users.length > 0,
       localUsers: users,
@@ -206,8 +193,8 @@ export async function migrateLocalUserToCloud(
 
   // Step 8: Mark local record as migrated (DO NOT DELETE local data)
   try {
-    (localUser as any).migratedToBackend = true;
-    (localUser as any).migratedAt = new Date().toISOString();
+    localUser.migratedToBackend = true;
+    localUser.migratedAt = new Date().toISOString();
     await updateUserRecord(localUser);
   } catch (markErr) {
     console.warn('Could not mark local user as migrated:', markErr);

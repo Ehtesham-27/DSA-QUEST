@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { Plus, X, RefreshCw, AlertTriangle, AlertCircle, CircleCheck, Trash2, ExternalLink } from 'lucide-react';
 import { ClayCard, ClayButton, ClayBadge, DifficultyBadge, ClayIconBox } from '../components/ui/ClayComponents';
 import { useApp } from '../hooks/useAppState';
-import { revisionApi } from '../services/api';
+import { revisionApi } from '../services/api/revisionApi';
 import type { RevisionRecord, RevisionStatus } from '../types';
 
 const container = { hidden: {}, show: { transition: { staggerChildren: 0.05 } } };

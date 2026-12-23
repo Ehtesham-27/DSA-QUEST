@@ -8,7 +8,8 @@ import {
 import { ClayCard, ClayIconBox } from '../components/ui/ClayComponents';
 import { ChartErrorBoundary } from '../components/ui/ChartErrorBoundary';
 import { useApp } from '../hooks/useAppState';
-import { analyticsApi, type FocusAnalyticsResponse, type AnalyticsOverviewResponse } from '../services/api';
+import { analyticsApi } from '../services/api/analyticsApi';
+import type { FocusAnalyticsResponse, AnalyticsOverviewResponse } from '../services/api/types';
 
 const container = { hidden: {}, show: { transition: { staggerChildren: 0.06 } } };
 const item = { hidden: { opacity: 0, y: 15 }, show: { opacity: 1, y: 0 } };

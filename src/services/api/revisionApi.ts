@@ -19,18 +19,6 @@ export const revisionApi = {
     return api.get<PageResponse<RevisionResponse>>(`/api/revisions${qs ? `?${qs}` : ''}`);
   },
 
-  getToday: (): Promise<RevisionResponse[]> => {
-    return api.get<RevisionResponse[]>('/api/revisions/today');
-  },
-
-  getUpcoming: (): Promise<RevisionResponse[]> => {
-    return api.get<RevisionResponse[]>('/api/revisions/upcoming');
-  },
-
-  getRevision: (id: string): Promise<RevisionResponse> => {
-    return api.get<RevisionResponse>(`/api/revisions/${id}`);
-  },
-
   createRevision: (data: CreateRevisionRequest): Promise<RevisionResponse> => {
     return api.post<RevisionResponse>('/api/revisions', data);
   },

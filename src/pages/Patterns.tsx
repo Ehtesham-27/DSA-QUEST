@@ -3,7 +3,8 @@ import { motion } from 'framer-motion';
 import { Search, Star, Brain, ChevronDown, ChevronUp } from 'lucide-react';
 import { ClayCard, ClayButton, ClayBadge } from '../components/ui/ClayComponents';
 import { useApp } from '../hooks/useAppState';
-import { patternApi, type PatternResponse } from '../services/api';
+import { getPatterns } from '../services/api/catalogApi';
+import type { PatternResponse } from '../services/api/types';
 
 const container = { hidden: {}, show: { transition: { staggerChildren: 0.04 } } };
 const item = { hidden: { opacity: 0, y: 15 }, show: { opacity: 1, y: 0 } };
@@ -18,7 +19,7 @@ export default function Patterns() {
   const [showFavOnly, setShowFavOnly] = useState(false);
 
   useEffect(() => {
-    patternApi.getPatterns()
+    getPatterns()
       .then(res => {
         if (res && res.length > 0) {
           setApiPatterns(res);

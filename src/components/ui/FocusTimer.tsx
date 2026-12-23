@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Timer, Play, CheckCircle2, X, Flame } from 'lucide-react';
 import { ClayButton } from './ClayComponents';
-import { focusApi, type FocusSessionResponse, type FocusSummaryResponse } from '../../services/api';
+import { focusApi } from '../../services/api/focusApi';
+import type { FocusSessionResponse, FocusSummaryResponse } from '../../services/api/types';
 import { useApp } from '../../hooks/useAppState';
 
 export default function FocusTimer() {

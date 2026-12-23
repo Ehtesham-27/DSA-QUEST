@@ -94,15 +94,13 @@ export interface UpdateSettingsRequest {
 }
 
 // Topics & Questions
-export interface TopicResponse {
-  id: number;
-  name: string;
-  description: string;
-  displayOrder: number;
-  questionCount?: number;
-}
-
 export interface QuestionResponse {
+  problem?: string;
+  problemName?: string;
+  topic?: string;
+  link?: string;
+  problemUrl?: string;
+  patternName?: string;
   id: number;
   title: string;
   difficulty: 'Easy' | 'Medium' | 'Hard';
@@ -114,16 +112,6 @@ export interface QuestionResponse {
   keyIdea: string;
 }
 
-export interface RoadmapTopicResponse {
-  id: number;
-  name: string;
-  description: string;
-  order: number;
-  totalQuestions: number;
-  completedQuestions: number;
-  sections: string[];
-}
-
 export interface PatternResponse {
   id: number;
   topic: string;
@@ -131,17 +119,6 @@ export interface PatternResponse {
   recognitionClues: string;
   coreIdea: string;
   typicalComplexity: string;
-}
-
-export interface QuestionFilterParams {
-  page?: number;
-  size?: number;
-  search?: string;
-  topicId?: number;
-  difficulty?: string;
-  status?: string;
-  sortBy?: string;
-  sortDir?: 'asc' | 'desc';
 }
 
 // Progress
@@ -160,19 +137,6 @@ export interface QuestionProgressResponse {
   lastAttemptAt?: string | null;
 }
 
-export interface ProgressSummaryResponse {
-  totalQuestions: number;
-  completedQuestions: number;
-  inProgressQuestions: number;
-  notStartedQuestions: number;
-  easyCompleted: number;
-  mediumCompleted: number;
-  hardCompleted: number;
-  revisionCount: number;
-  reattemptCount: number;
-  completionPercentage: number;
-}
-
 export interface UpdateQuestionProgressRequest {
   status?: BackendProgressStatus;
   notes?: string;
@@ -180,18 +144,6 @@ export interface UpdateQuestionProgressRequest {
   timeSpentSeconds?: number;
   markedForRevision?: boolean;
   markedForReattempt?: boolean;
-}
-
-export interface UpdateQuestionStatusRequest {
-  status: BackendProgressStatus;
-}
-
-export interface UpdateNotesRequest {
-  notes: string;
-}
-
-export interface ToggleFlagRequest {
-  flag?: boolean;
 }
 
 // Challenge
@@ -235,16 +187,6 @@ export interface ChallengeDayResponse {
   status: 'locked' | 'upcoming' | 'active' | 'completed' | 'missed';
   isCompleted?: boolean;
   questions: ChallengeQuestionItem[];
-}
-
-export interface ChallengeProgressResponse {
-  totalQuestions: number;
-  completedQuestions: number;
-  totalDays: number;
-  completedDays: number;
-  overallPercentage: number;
-  activeDaysCount: number;
-  missedDaysCount: number;
 }
 
 export interface UpdateChallengeSettingsRequest {
@@ -316,15 +258,6 @@ export interface StartFocusSessionRequest {
 }
 
 // Gamification
-export interface XpResponse {
-  totalXp: number;
-  currentLevel: number;
-  levelTitle: string;
-  xpInCurrentLevel: number;
-  xpToNextLevel: number;
-  levelProgressPercentage: number;
-}
-
 export interface XpTransactionResponse {
   id: string;
   type: string;
@@ -333,12 +266,6 @@ export interface XpTransactionResponse {
   earnedAt: string;
   questionId?: number | null;
   challengeDay?: number | null;
-}
-
-export interface XpSummaryResponse {
-  totalXp: number;
-  byType: Record<string, number>;
-  todayXp: number;
 }
 
 export interface AchievementResponse {
@@ -355,24 +282,6 @@ export interface AchievementResponse {
   current: number;
   target: number;
   progressPercentage: number;
-}
-
-export interface AchievementSummaryResponse {
-  totalAchievements: number;
-  unlockedCount: number;
-  lockedCount: number;
-  completionPercentage: number;
-  totalXpFromAchievements: number;
-}
-
-export interface StreakResponse {
-  currentStreak: number;
-  maxStreak: number;
-  lastActiveDate: string | null;
-  isActiveToday: boolean;
-  todayQuestionsCompleted: number;
-  dailyGoal: number;
-  totalActiveDays: number;
 }
 
 export interface StreakHistoryItemResponse {
@@ -393,55 +302,6 @@ export interface AnalyticsOverviewResponse {
   maxStreak: number;
   totalFocusDurationSeconds: number;
   completedRevisions: number;
-}
-
-export interface DailyAnalyticsResponse {
-  date: string;
-  questionsCompleted: number;
-  xpEarned: number;
-  focusDurationSeconds: number;
-}
-
-export interface WeeklyAnalyticsResponse {
-  weekStartDate: string;
-  weekEndDate: string;
-  questionsCompleted: number;
-  xpEarned: number;
-  focusDurationSeconds: number;
-}
-
-export interface MonthlyAnalyticsResponse {
-  yearMonth: string;
-  questionsCompleted: number;
-  xpEarned: number;
-  focusDurationSeconds: number;
-}
-
-export interface DifficultyProgressDto {
-  difficulty: 'Easy' | 'Medium' | 'Hard';
-  totalQuestions: number;
-  completedQuestions: number;
-  remainingQuestions: number;
-  completionPercentage: number;
-}
-
-export interface DifficultyAnalyticsResponse {
-  breakdown: DifficultyProgressDto[];
-}
-
-export interface TopicProgressDto {
-  topicId: number;
-  topicName: string;
-  totalQuestions: number;
-  completedQuestions: number;
-  remainingQuestions: number;
-  completionPercentage: number;
-}
-
-export interface TopicAnalyticsResponse {
-  topics: TopicProgressDto[];
-  strongestTopic: TopicProgressDto | null;
-  weakestTopic: TopicProgressDto | null;
 }
 
 export interface DailyFocusDto {
@@ -500,40 +360,6 @@ export interface RoadmapOverviewResponse {
   todayPlannedCount?: number;
   createdAt: string;
   updatedAt: string;
-}
-
-export interface RoadmapTaskResponse {
-  id: number;
-  dayNumber: number;
-  questionId: number;
-  problemName: string;
-  topicName: string;
-  patternName: string | null;
-  difficulty: 'Easy' | 'Medium' | 'Hard';
-  leetcodeUrl: string;
-  completed: boolean;
-  completedAt: string | null;
-}
-
-export interface RoadmapDayResponse {
-  id: number;
-  dayNumber: number;
-  date: string;
-  status: 'locked' | 'upcoming' | 'active' | 'completed' | 'missed';
-  totalTasks: number;
-  completedTasks: number;
-  tasks: RoadmapTaskResponse[];
-}
-
-export interface RoadmapTodayResponse {
-  roadmapId: number;
-  dayNumber: number;
-  date: string;
-  status: string;
-  paceStatus: string;
-  completedToday: number;
-  targetToday: number;
-  tasks: RoadmapTaskResponse[];
 }
 
 export interface ReplanProposalResponse {

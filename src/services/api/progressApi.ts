@@ -1,22 +1,18 @@
+import type { QuestionStatus } from '../../types';
 import { api } from './client';
-import type {
-  QuestionProgressResponse,
-  ProgressSummaryResponse,
-  UpdateQuestionProgressRequest,
-  BackendProgressStatus,
-} from './types';
+import type { QuestionProgressResponse, UpdateQuestionProgressRequest, BackendProgressStatus } from './types';
+
+export function toBackendStatus(status: QuestionStatus): BackendProgressStatus {
+  switch (status) {
+    case 'Done': return 'DONE';
+    case 'In Progress': return 'IN_PROGRESS';
+    default: return 'NOT_STARTED';
+  }
+}
 
 export const progressApi = {
   getAllProgress: (): Promise<QuestionProgressResponse[]> => {
     return api.get<QuestionProgressResponse[]>('/api/progress');
-  },
-
-  getProgressSummary: (): Promise<ProgressSummaryResponse> => {
-    return api.get<ProgressSummaryResponse>('/api/progress/summary');
-  },
-
-  getProgress: (questionId: number): Promise<QuestionProgressResponse> => {
-    return api.get<QuestionProgressResponse>(`/api/progress/${questionId}`);
   },
 
   updateProgress: (

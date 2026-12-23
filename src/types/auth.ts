@@ -5,6 +5,8 @@ export interface User {
   fullName: string;
   username: string;
   email: string;
+  migratedToBackend?: boolean;
+  migratedAt?: string;
   passwordHash?: string; // Optional (not present for backend authenticated users)
   salt?: string;         // Optional (not present for backend authenticated users)
   avatar: string;       // Avatar identifier: 'warrior' | 'wizard' | 'ninja' | 'archer' | 'paladin' | 'scholar'
@@ -13,16 +15,6 @@ export interface User {
   challengeStartDate?: string | null;
   onboardingComplete: boolean;
   timezone?: string;
-}
-
-export interface AuthSession {
-  token: string;
-  userId: string;
-  username: string;
-  email: string;
-  fullName: string;
-  avatar: string;
-  createdAt: string;
 }
 
 export interface PasswordStrength {

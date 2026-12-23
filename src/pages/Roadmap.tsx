@@ -20,12 +20,8 @@ import {
 import { ClayCard, ClayButton, ClayBadge, ClayProgress, DifficultyBadge } from '../components/ui/ClayComponents';
 import { useApp } from '../hooks/useAppState';
 import { useAuth } from '../hooks/useAuth';
-import {
-  roadmapApi,
-  type RoadmapOverviewResponse,
-  type RoadmapPreviewResponse,
-  type ReplanProposalResponse,
-} from '../services/api';
+import { roadmapApi } from '../services/api/roadmapApi';
+import type { RoadmapOverviewResponse, RoadmapPreviewResponse, ReplanProposalResponse } from '../services/api/types';
 
 const container = { hidden: {}, show: { transition: { staggerChildren: 0.05 } } };
 const item = { hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0 } };

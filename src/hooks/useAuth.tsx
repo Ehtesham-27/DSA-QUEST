@@ -1,11 +1,13 @@
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
-import type { User, AuthSession } from '../types/auth';
-import { authApi, userApi, setOnAuthFailed } from '../services/api';
+import type { User } from '../types/auth';
+import { authApi } from '../services/api/authApi';
+import { userApi } from '../services/api/userApi';
+import { setOnAuthFailed } from '../services/api/client';
+import type { AuthResponse, UpdateProfileRequest, UpdateSettingsRequest } from '../services/api/types';
 import { findUserByUsernameOrEmail, resetPasswordForUser } from '../services/userDatabase';
 
 interface AuthContextType {
   user: User | null;
-  session: AuthSession | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (identifier: string, password: string, rememberMe?: boolean) => Promise<void>;
@@ -18,135 +20,60 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
+async function loadUser(account: AuthResponse['user'], registration?: { avatar?: string }): Promise<User> {
+  const [profile, settings] = await Promise.all([
+    userApi.getProfile().catch(() => null),
+    userApi.getSettings().catch(() => null),
+  ]);
+
+  return {
+    id: account.id,
+    fullName: profile?.fullName || account.fullName,
+    username: account.username,
+    email: account.email,
+    avatar: profile?.avatar || registration?.avatar || 'warrior',
+    dailyGoal: settings?.dailyGoal || (registration ? 6 : profile?.dailyGoal || 6),
+    createdAt: account.createdAt,
+    challengeStartDate: settings?.challengeStartDate || null,
+    onboardingComplete: settings?.onboardingComplete ?? !registration,
+    timezone: settings?.timezone || profile?.timezone,
+  };
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<AuthSession | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Silent session restoration on application boot via HttpOnly refresh cookie
   useEffect(() => {
-    setOnAuthFailed(() => {
-      setUser(null);
-      setSession(null);
-    });
-
+    setOnAuthFailed(() => setUser(null));
     async function restoreSession() {
       try {
-        const authRes = await authApi.refresh();
-        if (authRes?.user) {
-          const [profile, settings] = await Promise.all([
-            userApi.getProfile().catch(() => null),
-            userApi.getSettings().catch(() => null),
-          ]);
-
-          const combinedUser: User = {
-            id: authRes.user.id,
-            fullName: profile?.fullName || authRes.user.fullName,
-            username: authRes.user.username,
-            email: authRes.user.email,
-            avatar: profile?.avatar || 'warrior',
-            dailyGoal: settings?.dailyGoal || profile?.dailyGoal || 6,
-            createdAt: authRes.user.createdAt,
-            challengeStartDate: settings?.challengeStartDate || null,
-            onboardingComplete: settings?.onboardingComplete ?? true,
-            timezone: settings?.timezone || profile?.timezone,
-          };
-
-          setUser(combinedUser);
-          setSession({
-            token: authRes.accessToken,
-            userId: String(authRes.user.id),
-            username: authRes.user.username,
-            email: authRes.user.email,
-            fullName: combinedUser.fullName,
-            avatar: combinedUser.avatar,
-            createdAt: authRes.user.createdAt,
-          });
-        }
+        const response = await authApi.refresh();
+        if (response?.user) setUser(await loadUser(response.user));
       } catch {
         setUser(null);
-        setSession(null);
       } finally {
         setIsLoading(false);
       }
     }
-
     restoreSession();
   }, []);
 
-  const login = useCallback(async (identifier: string, password: string, _rememberMe: boolean = true) => {
+  const signIn = useCallback(async (request: Promise<AuthResponse>) => {
     setIsLoading(true);
     try {
-      const authRes = await authApi.login({ identifier, password });
-      const [profile, settings] = await Promise.all([
-        userApi.getProfile().catch(() => null),
-        userApi.getSettings().catch(() => null),
-      ]);
-
-      const combinedUser: User = {
-        id: authRes.user.id,
-        fullName: profile?.fullName || authRes.user.fullName,
-        username: authRes.user.username,
-        email: authRes.user.email,
-        avatar: profile?.avatar || 'warrior',
-        dailyGoal: settings?.dailyGoal || profile?.dailyGoal || 6,
-        createdAt: authRes.user.createdAt,
-        challengeStartDate: settings?.challengeStartDate || null,
-        onboardingComplete: settings?.onboardingComplete ?? true,
-        timezone: settings?.timezone || profile?.timezone,
-      };
-
-      setUser(combinedUser);
-      setSession({
-        token: authRes.accessToken,
-        userId: String(authRes.user.id),
-        username: authRes.user.username,
-        email: authRes.user.email,
-        fullName: combinedUser.fullName,
-        avatar: combinedUser.avatar,
-        createdAt: authRes.user.createdAt,
-      });
+      const response = await request;
+      setUser(await loadUser(response.user));
     } finally {
       setIsLoading(false);
     }
   }, []);
 
-  const googleLogin = useCallback(async (idToken: string, linkPassword?: string) => {
-    setIsLoading(true);
-    try {
-      const authRes = await authApi.googleLogin({ idToken, linkPassword });
-      const [profile, settings] = await Promise.all([
-        userApi.getProfile().catch(() => null),
-        userApi.getSettings().catch(() => null),
-      ]);
+  const login = useCallback((identifier: string, password: string) =>
+    signIn(authApi.login({ identifier, password })), [signIn]);
 
-      const combinedUser: User = {
-        id: authRes.user.id,
-        fullName: profile?.fullName || authRes.user.fullName,
-        username: authRes.user.username,
-        email: authRes.user.email,
-        avatar: profile?.avatar || 'warrior',
-        dailyGoal: settings?.dailyGoal || profile?.dailyGoal || 6,
-        createdAt: authRes.user.createdAt,
-        challengeStartDate: settings?.challengeStartDate || null,
-        onboardingComplete: settings?.onboardingComplete ?? true,
-        timezone: settings?.timezone || profile?.timezone,
-      };
-
-      setUser(combinedUser);
-      setSession({
-        token: authRes.accessToken,
-        userId: String(authRes.user.id),
-        username: authRes.user.username,
-        email: authRes.user.email,
-        fullName: combinedUser.fullName,
-        avatar: combinedUser.avatar,
-        createdAt: authRes.user.createdAt,
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const googleLogin = useCallback((idToken: string, linkPassword?: string) =>
+    signIn(authApi.googleLogin({ idToken, linkPassword })), [signIn]);
 
   const register = useCallback(async (params: {
     fullName: string;
@@ -168,35 +95,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await userApi.updateProfile({ avatar: params.avatar }).catch(() => null);
       }
 
-      const [profile, settings] = await Promise.all([
-        userApi.getProfile().catch(() => null),
-        userApi.getSettings().catch(() => null),
-      ]);
-
-      const newUser: User = {
-        id: authRes.user.id,
-        fullName: profile?.fullName || authRes.user.fullName,
-        username: authRes.user.username,
-        email: authRes.user.email,
-        avatar: profile?.avatar || params.avatar || 'warrior',
-        dailyGoal: settings?.dailyGoal || 6,
-        createdAt: authRes.user.createdAt,
-        challengeStartDate: settings?.challengeStartDate || null,
-        onboardingComplete: settings?.onboardingComplete ?? false,
-        timezone: settings?.timezone || profile?.timezone,
-      };
-
+      const newUser = await loadUser(authRes.user, params);
       setUser(newUser);
-      setSession({
-        token: authRes.accessToken,
-        userId: String(authRes.user.id),
-        username: authRes.user.username,
-        email: authRes.user.email,
-        fullName: newUser.fullName,
-        avatar: newUser.avatar,
-        createdAt: authRes.user.createdAt,
-      });
-
       return newUser;
     } finally {
       setIsLoading(false);
@@ -210,19 +110,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Ignore network errors on logout
     } finally {
       setUser(null);
-      setSession(null);
     }
   }, []);
 
   const updateProfile = useCallback(async (updates: Partial<User>) => {
     if (!user) return;
-    const profileUpdates: any = {};
+    const profileUpdates: UpdateProfileRequest = {};
     if (updates.fullName !== undefined) profileUpdates.fullName = updates.fullName;
     if (updates.avatar !== undefined) profileUpdates.avatar = updates.avatar;
     if (updates.dailyGoal !== undefined) profileUpdates.dailyGoal = updates.dailyGoal;
     if (updates.timezone !== undefined) profileUpdates.timezone = updates.timezone;
 
-    const settingsUpdates: any = {};
+    const settingsUpdates: UpdateSettingsRequest = {};
     if (updates.dailyGoal !== undefined) settingsUpdates.dailyGoal = updates.dailyGoal;
     if (updates.challengeStartDate !== undefined) settingsUpdates.challengeStartDate = updates.challengeStartDate;
     if (updates.onboardingComplete !== undefined) settingsUpdates.onboardingComplete = updates.onboardingComplete;
@@ -243,14 +142,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     setUser(updatedUser);
-    if (session) {
-      setSession({
-        ...session,
-        fullName: updatedUser.fullName,
-        avatar: updatedUser.avatar,
-      });
-    }
-  }, [user, session]);
+  }, [user]);
 
   const resetPassword = useCallback(async (identifier: string, newPassword: string) => {
     const foundUser = await findUserByUsernameOrEmail(identifier);
@@ -265,7 +157,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider
       value={{
         user,
-        session,
         isAuthenticated: !!user,
         isLoading,
         login,

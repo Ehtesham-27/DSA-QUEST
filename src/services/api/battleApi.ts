@@ -1,27 +1,7 @@
 import { api } from './client';
-import type {
-  BattleResponse,
-  BattleProblemDto,
-  BattleInvitationResponse,
-  BattleSubmissionResponse,
-  BattleCreateRequest,
-  BattleSubmitRequest,
-  MatchmakingRequest,
-  MatchmakingStatusResponse,
-  BattleLeaderboardEntry,
-  UserRatingStatsResponse,
-  PageResponse,
-} from './types';
+import type { BattleResponse, BattleInvitationResponse, BattleSubmissionResponse, BattleCreateRequest, BattleSubmitRequest, MatchmakingRequest, MatchmakingStatusResponse, BattleLeaderboardEntry, UserRatingStatsResponse, PageResponse } from './types';
 
 export const battleApi = {
-  getProblems: (): Promise<BattleProblemDto[]> => {
-    return api.get<BattleProblemDto[]>('/api/battles/problems');
-  },
-
-  getProblem: (id: number): Promise<BattleProblemDto> => {
-    return api.get<BattleProblemDto>(`/api/battles/problems/${id}`);
-  },
-
   createInvitation: (data: BattleCreateRequest): Promise<BattleResponse> => {
     return api.post<BattleResponse>('/api/battles/invitations', data);
   },
@@ -48,10 +28,6 @@ export const battleApi = {
 
   getBattle: (id: number): Promise<BattleResponse> => {
     return api.get<BattleResponse>(`/api/battles/${id}`);
-  },
-
-  getBattleByCode: (code: string): Promise<BattleResponse> => {
-    return api.get<BattleResponse>(`/api/battles/code/${code}`);
   },
 
   markReady: (id: number): Promise<BattleResponse> => {
@@ -92,9 +68,5 @@ export const battleApi = {
 
   getMyStats: (): Promise<UserRatingStatsResponse> => {
     return api.get<UserRatingStatsResponse>('/api/battles/stats/me');
-  },
-
-  getPlayerStats: (username: string): Promise<UserRatingStatsResponse> => {
-    return api.get<UserRatingStatsResponse>(`/api/battles/players/${username}/stats`);
   },
 };

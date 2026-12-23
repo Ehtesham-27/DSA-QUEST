@@ -2,6 +2,7 @@ import { api, setAccessToken } from './client';
 import type {
   RegisterRequest,
   LoginRequest,
+  GoogleAuthRequest,
   AuthResponse,
   UserResponse,
 } from './types';
@@ -18,11 +19,7 @@ export const authApi = {
   },
 
   login: async (data: LoginRequest): Promise<AuthResponse> => {
-    const payload = {
-      usernameOrEmail: (data as any).usernameOrEmail || data.identifier || (data as any).username,
-      identifier: data.identifier || (data as any).usernameOrEmail || (data as any).username,
-      password: data.password,
-    };
+    const payload = { usernameOrEmail: data.identifier, ...data };
     const res = await api.post<AuthResponse>('/api/auth/login', payload, { skipAuth: true });
     if (res?.accessToken) {
       setAccessToken(res.accessToken);
@@ -30,7 +27,7 @@ export const authApi = {
     return res;
   },
 
-  googleLogin: async (data: import('./types').GoogleAuthRequest): Promise<AuthResponse> => {
+  googleLogin: async (data: GoogleAuthRequest): Promise<AuthResponse> => {
     const res = await api.post<AuthResponse>('/api/auth/google', data, { skipAuth: true });
     if (res?.accessToken) {
       setAccessToken(res.accessToken);
@@ -52,9 +49,5 @@ export const authApi = {
     } finally {
       setAccessToken(null);
     }
-  },
-
-  getCurrentUser: async (): Promise<UserResponse> => {
-    return api.get<UserResponse>('/api/auth/me');
   },
 };
