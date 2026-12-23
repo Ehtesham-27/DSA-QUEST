@@ -12,11 +12,7 @@ import java.util.List;
 @Repository
 public interface UserAchievementRepository extends JpaRepository<UserAchievement, UserAchievementId> {
 
-    List<UserAchievement> findByIdUserIdOrderByUnlockedAtDesc(Long userId);
-
     List<UserAchievement> findByIdUserId(Long userId);
-
-    boolean existsByIdUserIdAndIdAchievementId(Long userId, String achievementId);
 
     long countByIdUserId(Long userId);
 

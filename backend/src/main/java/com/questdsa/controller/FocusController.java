@@ -4,10 +4,7 @@ import com.questdsa.dto.ApiResponse;
 import com.questdsa.dto.FocusSessionResponse;
 import com.questdsa.dto.FocusSummaryResponse;
 import com.questdsa.dto.StartFocusSessionRequest;
-import com.questdsa.entity.User;
-import com.questdsa.exception.ResourceNotFoundException;
-import com.questdsa.repository.UserRepository;
-import com.questdsa.security.CustomUserDetails;
+import com.questdsa.security.CustomUserDetailsService;
 import com.questdsa.service.FocusService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,18 +19,18 @@ import java.util.List;
 public class FocusController {
 
     private final FocusService focusService;
-    private final UserRepository userRepository;
+    private final CustomUserDetailsService principals;
 
-    public FocusController(FocusService focusService, UserRepository userRepository) {
+    public FocusController(FocusService focusService, CustomUserDetailsService principals) {
         this.focusService = focusService;
-        this.userRepository = userRepository;
+        this.principals = principals;
     }
 
     @PostMapping("/start")
     public ResponseEntity<ApiResponse<FocusSessionResponse>> startFocusSession(
             @RequestBody(required = false) StartFocusSessionRequest request,
             @AuthenticationPrincipal UserDetails userDetails) {
-        Long userId = resolveUserId(userDetails);
+        Long userId = principals.resolveUserId(userDetails);
         FocusSessionResponse response = focusService.startFocusSession(userId, request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("Focus session started successfully", response));
@@ -43,7 +40,7 @@ public class FocusController {
     public ResponseEntity<ApiResponse<FocusSessionResponse>> finishFocusSession(
             @PathVariable String id,
             @AuthenticationPrincipal UserDetails userDetails) {
-        Long userId = resolveUserId(userDetails);
+        Long userId = principals.resolveUserId(userDetails);
         FocusSessionResponse response = focusService.finishFocusSession(userId, id);
         return ResponseEntity.ok(ApiResponse.success("Focus session finished successfully", response));
     }
@@ -51,7 +48,7 @@ public class FocusController {
     @GetMapping("/sessions")
     public ResponseEntity<ApiResponse<List<FocusSessionResponse>>> getFocusSessions(
             @AuthenticationPrincipal UserDetails userDetails) {
-        Long userId = resolveUserId(userDetails);
+        Long userId = principals.resolveUserId(userDetails);
         List<FocusSessionResponse> list = focusService.getFocusSessions(userId);
         return ResponseEntity.ok(ApiResponse.success("Focus sessions fetched successfully", list));
     }
@@ -59,7 +56,7 @@ public class FocusController {
     @GetMapping("/active")
     public ResponseEntity<ApiResponse<FocusSessionResponse>> getActiveSession(
             @AuthenticationPrincipal UserDetails userDetails) {
-        Long userId = resolveUserId(userDetails);
+        Long userId = principals.resolveUserId(userDetails);
         FocusSessionResponse response = focusService.getActiveSession(userId);
         String message = response != null ? "Active focus session fetched successfully" : "No active focus session";
         return ResponseEntity.ok(ApiResponse.success(message, response));
@@ -68,17 +65,8 @@ public class FocusController {
     @GetMapping("/summary")
     public ResponseEntity<ApiResponse<FocusSummaryResponse>> getFocusSummary(
             @AuthenticationPrincipal UserDetails userDetails) {
-        Long userId = resolveUserId(userDetails);
+        Long userId = principals.resolveUserId(userDetails);
         FocusSummaryResponse response = focusService.getFocusSummary(userId);
         return ResponseEntity.ok(ApiResponse.success("Focus summary fetched successfully", response));
-    }
-
-    private Long resolveUserId(UserDetails userDetails) {
-        if (userDetails instanceof CustomUserDetails cud) {
-            return cud.getId();
-        }
-        return userRepository.findByUsername(userDetails.getUsername())
-                .map(User::getId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userDetails.getUsername()));
     }
 }

@@ -8,9 +8,8 @@ import com.questdsa.entity.battle.BattleUserRating;
 import com.questdsa.exception.ResourceNotFoundException;
 import com.questdsa.repository.UserRepository;
 import com.questdsa.repository.battle.BattleUserRatingRepository;
-import com.questdsa.security.CustomUserDetails;
+import com.questdsa.security.CustomUserDetailsService;
 import com.questdsa.service.battle.EloRatingService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
@@ -27,24 +26,17 @@ public class BattleLeaderboardController {
     private final BattleUserRatingRepository ratingRepository;
     private final EloRatingService eloRatingService;
     private final UserRepository userRepository;
+    private final CustomUserDetailsService principals;
 
-    @Autowired
     public BattleLeaderboardController(
             BattleUserRatingRepository ratingRepository,
             EloRatingService eloRatingService,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            CustomUserDetailsService principals) {
+        this.principals = principals;
         this.ratingRepository = ratingRepository;
         this.eloRatingService = eloRatingService;
         this.userRepository = userRepository;
-    }
-
-    private Long resolveUserId(UserDetails userDetails) {
-        if (userDetails instanceof CustomUserDetails cud) {
-            return cud.getId();
-        }
-        return userRepository.findByUsername(userDetails.getUsername())
-                .map(User::getId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userDetails.getUsername()));
     }
 
     @GetMapping("/leaderboard")
@@ -75,7 +67,7 @@ public class BattleLeaderboardController {
     @GetMapping("/stats/me")
     public ResponseEntity<ApiResponse<UserRatingStatsResponse>> getMyStats(
             @AuthenticationPrincipal UserDetails userDetails) {
-        Long userId = resolveUserId(userDetails);
+        Long userId = principals.resolveUserId(userDetails);
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 

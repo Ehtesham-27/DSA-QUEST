@@ -17,8 +17,6 @@ public interface BattleProblemRepository extends JpaRepository<BattleProblem, Lo
 
     List<BattleProblem> findByActiveTrue();
 
-    List<BattleProblem> findByActiveTrueAndDifficulty(BattleDifficulty difficulty);
-
     @Query("SELECT bp FROM BattleProblem bp WHERE bp.active = true AND bp.difficulty = :difficulty ORDER BY FUNCTION('RAND') LIMIT 1")
     Optional<BattleProblem> findRandomActiveByDifficulty(@Param("difficulty") BattleDifficulty difficulty);
 

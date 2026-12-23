@@ -36,6 +36,4 @@ public interface RevisionRecordRepository extends JpaRepository<RevisionRecord, 
     boolean existsByUserIdAndQuestionIdAndStatusNot(Long userId, Integer questionId, RevisionStatus status);
 
     long countByUserIdAndStatus(Long userId, RevisionStatus status);
-
-    void deleteByIdAndUserId(String id, Long userId);
 }

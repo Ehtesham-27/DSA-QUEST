@@ -9,8 +9,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.time.Instant;
-import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -26,14 +24,9 @@ public interface XpTransactionRepository extends JpaRepository<XpTransaction, St
     @Query("SELECT COALESCE(SUM(x.amount), 0) FROM XpTransaction x WHERE x.user.id = :userId AND x.type = :type")
     int sumAmountByUserIdAndType(@Param("userId") Long userId, @Param("type") XpTransactionType type);
 
-    @Query("SELECT COALESCE(SUM(x.amount), 0) FROM XpTransaction x WHERE x.user.id = :userId AND x.createdAt >= :startTime")
-    int sumAmountByUserIdAndCreatedAtGreaterThanEqual(@Param("userId") Long userId, @Param("startTime") Instant startTime);
-
     boolean existsByUserIdAndDedupKey(Long userId, String dedupKey);
 
     Optional<XpTransaction> findByUserIdAndDedupKey(Long userId, String dedupKey);
 
     long countByUserId(Long userId);
-
-    List<XpTransaction> findByUserIdOrderByCreatedAtAsc(Long userId);
 }

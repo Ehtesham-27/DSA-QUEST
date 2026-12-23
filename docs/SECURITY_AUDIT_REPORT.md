@@ -35,7 +35,7 @@ A comprehensive pre-deployment security audit of the QUESTDSA full-stack applica
 - **Cookie Flags:** Refresh token cookie configured with `HttpOnly = true`, `SameSite = Lax`, `Path = /api/auth`. Clearing cookie uses exact matching attributes and `Max-Age = 0` (`AuthCookieManager.java`).
 - **Google Identity Services Authentication:**
   - Google ID token audience validated against backend `GOOGLE_CLIENT_ID`.
-  - Token signature, issuer, expiration, and `email_verified` validated via Google public keys (`GoogleTokenVerifierImpl.java`).
+  - `GoogleTokenVerifier.java` calls Google’s `tokeninfo` endpoint and checks the issuer, expiration, and `email_verified` field.
   - Safe account linking: Existing password accounts with matching email require explicit password verification before Google identity is linked. Auto-linking is strictly prohibited.
   - Mock tokens are strictly rejected outside development/test profiles.
 

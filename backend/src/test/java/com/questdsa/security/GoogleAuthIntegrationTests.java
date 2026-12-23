@@ -221,7 +221,7 @@ public class GoogleAuthIntegrationTests {
     void testMockGoogleTokenRejectedInProductionProfile() {
         org.springframework.mock.env.MockEnvironment env = new org.springframework.mock.env.MockEnvironment();
         env.setActiveProfiles("prod");
-        GoogleTokenVerifierImpl verifier = new GoogleTokenVerifierImpl(
+        GoogleTokenVerifier verifier = new GoogleTokenVerifier(
                 "123456789012-testclientid.apps.googleusercontent.com",
                 objectMapper,
                 env
@@ -239,7 +239,7 @@ public class GoogleAuthIntegrationTests {
         org.springframework.mock.env.MockEnvironment env = new org.springframework.mock.env.MockEnvironment();
         env.setActiveProfiles("dev");
         String clientId = "123456789012-testclientid.apps.googleusercontent.com";
-        GoogleTokenVerifierImpl verifier = new GoogleTokenVerifierImpl(
+        GoogleTokenVerifier verifier = new GoogleTokenVerifier(
                 clientId,
                 objectMapper,
                 env

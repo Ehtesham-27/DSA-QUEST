@@ -9,7 +9,6 @@ import java.util.Optional;
 
 @Repository
 public interface TopicRepository extends JpaRepository<Topic, Integer> {
-    Optional<Topic> findByStepOrder(int stepOrder);
     Optional<Topic> findByName(String name);
     List<Topic> findAllByOrderByStepOrderAsc();
 }

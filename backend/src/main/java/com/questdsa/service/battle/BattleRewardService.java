@@ -6,7 +6,6 @@ import com.questdsa.entity.battle.Battle;
 import com.questdsa.entity.battle.BattleReward;
 import com.questdsa.repository.battle.BattleRewardRepository;
 import com.questdsa.service.GamificationService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,7 +15,6 @@ public class BattleRewardService {
     private final BattleRewardRepository battleRewardRepository;
     private final GamificationService gamificationService;
 
-    @Autowired
     public BattleRewardService(BattleRewardRepository battleRewardRepository,
                                GamificationService gamificationService) {
         this.battleRewardRepository = battleRewardRepository;

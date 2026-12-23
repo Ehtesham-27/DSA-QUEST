@@ -7,7 +7,6 @@ import com.questdsa.entity.battle.BattleUserRating;
 import com.questdsa.repository.UserRepository;
 import com.questdsa.repository.battle.BattleRatingHistoryRepository;
 import com.questdsa.repository.battle.BattleUserRatingRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,7 +21,6 @@ public class EloRatingService {
     private final BattleRatingHistoryRepository historyRepository;
     private final UserRepository userRepository;
 
-    @Autowired
     public EloRatingService(BattleUserRatingRepository ratingRepository,
                             BattleRatingHistoryRepository historyRepository,
                             UserRepository userRepository) {

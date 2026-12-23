@@ -7,7 +7,6 @@ import com.questdsa.repository.UserRepository;
 import com.questdsa.repository.battle.BattleInvitationRepository;
 import com.questdsa.repository.battle.BattleParticipantRepository;
 import com.questdsa.repository.battle.BattleRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,7 +21,6 @@ public class BattleInvitationService {
     private final BattleParticipantRepository participantRepository;
     private final UserRepository userRepository;
 
-    @Autowired
     public BattleInvitationService(
             BattleInvitationRepository invitationRepository,
             BattleRepository battleRepository,

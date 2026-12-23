@@ -1,6 +1,7 @@
 package com.questdsa.security;
 
 import com.questdsa.entity.User;
+import com.questdsa.exception.ResourceNotFoundException;
 import com.questdsa.repository.UserRepository;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -15,6 +16,25 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     public CustomUserDetailsService(UserRepository userRepository) {
         this.userRepository = userRepository;
+    }
+
+    public Long resolveUserId(UserDetails principal) {
+        if (principal instanceof CustomUserDetails user) {
+            return user.getId();
+        }
+        return userRepository.findByUsername(principal.getUsername())
+                .map(User::getId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + principal.getUsername()));
+    }
+
+    public Long resolveUserIdByUsernameOrEmail(UserDetails principal) {
+        if (principal instanceof CustomUserDetails user) {
+            return user.getId();
+        }
+        String identifier = principal.getUsername();
+        return userRepository.findByUsernameOrEmail(identifier, identifier)
+                .map(User::getId)
+                .orElseThrow(() -> new ResourceNotFoundException("Authenticated user not found"));
     }
 
     @Override

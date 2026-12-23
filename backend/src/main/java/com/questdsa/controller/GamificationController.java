@@ -1,11 +1,8 @@
 package com.questdsa.controller;
 
 import com.questdsa.dto.*;
-import com.questdsa.entity.User;
 import com.questdsa.entity.XpTransactionType;
-import com.questdsa.exception.ResourceNotFoundException;
-import com.questdsa.repository.UserRepository;
-import com.questdsa.security.CustomUserDetails;
+import com.questdsa.security.CustomUserDetailsService;
 import com.questdsa.service.GamificationService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -21,11 +18,11 @@ import java.util.List;
 public class GamificationController {
 
     private final GamificationService gamificationService;
-    private final UserRepository userRepository;
+    private final CustomUserDetailsService principals;
 
-    public GamificationController(GamificationService gamificationService, UserRepository userRepository) {
+    public GamificationController(GamificationService gamificationService, CustomUserDetailsService principals) {
         this.gamificationService = gamificationService;
-        this.userRepository = userRepository;
+        this.principals = principals;
     }
 
     // =========================================================================
@@ -35,7 +32,7 @@ public class GamificationController {
     @GetMapping("/xp")
     public ResponseEntity<ApiResponse<XpResponse>> getXp(
             @AuthenticationPrincipal UserDetails userDetails) {
-        Long userId = resolveUserId(userDetails);
+        Long userId = principals.resolveUserId(userDetails);
         XpResponse response = gamificationService.getXp(userId);
         return ResponseEntity.ok(ApiResponse.success("XP details fetched successfully", response));
     }
@@ -46,7 +43,7 @@ public class GamificationController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @AuthenticationPrincipal UserDetails userDetails) {
-        Long userId = resolveUserId(userDetails);
+        Long userId = principals.resolveUserId(userDetails);
         XpTransactionType txType = null;
         if (type != null && !type.trim().isEmpty()) {
             txType = XpTransactionType.fromValue(type.trim());
@@ -60,7 +57,7 @@ public class GamificationController {
     @GetMapping("/xp/summary")
     public ResponseEntity<ApiResponse<XpSummaryResponse>> getXpSummary(
             @AuthenticationPrincipal UserDetails userDetails) {
-        Long userId = resolveUserId(userDetails);
+        Long userId = principals.resolveUserId(userDetails);
         XpSummaryResponse response = gamificationService.getXpSummary(userId);
         return ResponseEntity.ok(ApiResponse.success("XP summary fetched successfully", response));
     }
@@ -72,7 +69,7 @@ public class GamificationController {
     @GetMapping("/achievements")
     public ResponseEntity<ApiResponse<List<AchievementResponse>>> getAchievements(
             @AuthenticationPrincipal UserDetails userDetails) {
-        Long userId = resolveUserId(userDetails);
+        Long userId = principals.resolveUserId(userDetails);
         List<AchievementResponse> response = gamificationService.getAchievements(userId);
         return ResponseEntity.ok(ApiResponse.success("Achievements fetched successfully", response));
     }
@@ -80,7 +77,7 @@ public class GamificationController {
     @GetMapping("/achievements/unlocked")
     public ResponseEntity<ApiResponse<List<AchievementResponse>>> getUnlockedAchievements(
             @AuthenticationPrincipal UserDetails userDetails) {
-        Long userId = resolveUserId(userDetails);
+        Long userId = principals.resolveUserId(userDetails);
         List<AchievementResponse> response = gamificationService.getUnlockedAchievements(userId);
         return ResponseEntity.ok(ApiResponse.success("Unlocked achievements fetched successfully", response));
     }
@@ -88,7 +85,7 @@ public class GamificationController {
     @GetMapping("/achievements/locked")
     public ResponseEntity<ApiResponse<List<AchievementResponse>>> getLockedAchievements(
             @AuthenticationPrincipal UserDetails userDetails) {
-        Long userId = resolveUserId(userDetails);
+        Long userId = principals.resolveUserId(userDetails);
         List<AchievementResponse> response = gamificationService.getLockedAchievements(userId);
         return ResponseEntity.ok(ApiResponse.success("Locked achievements fetched successfully", response));
     }
@@ -96,7 +93,7 @@ public class GamificationController {
     @GetMapping("/achievements/summary")
     public ResponseEntity<ApiResponse<AchievementSummaryResponse>> getAchievementSummary(
             @AuthenticationPrincipal UserDetails userDetails) {
-        Long userId = resolveUserId(userDetails);
+        Long userId = principals.resolveUserId(userDetails);
         AchievementSummaryResponse response = gamificationService.getAchievementSummary(userId);
         return ResponseEntity.ok(ApiResponse.success("Achievement summary fetched successfully", response));
     }
@@ -108,7 +105,7 @@ public class GamificationController {
     @GetMapping("/streak")
     public ResponseEntity<ApiResponse<StreakResponse>> getStreak(
             @AuthenticationPrincipal UserDetails userDetails) {
-        Long userId = resolveUserId(userDetails);
+        Long userId = principals.resolveUserId(userDetails);
         StreakResponse response = gamificationService.getStreak(userId);
         return ResponseEntity.ok(ApiResponse.success("Streak details fetched successfully", response));
     }
@@ -116,17 +113,8 @@ public class GamificationController {
     @GetMapping("/streak/history")
     public ResponseEntity<ApiResponse<List<StreakHistoryItemResponse>>> getStreakHistory(
             @AuthenticationPrincipal UserDetails userDetails) {
-        Long userId = resolveUserId(userDetails);
+        Long userId = principals.resolveUserId(userDetails);
         List<StreakHistoryItemResponse> response = gamificationService.getStreakHistory(userId);
         return ResponseEntity.ok(ApiResponse.success("Streak history fetched successfully", response));
-    }
-
-    private Long resolveUserId(UserDetails userDetails) {
-        if (userDetails instanceof CustomUserDetails cud) {
-            return cud.getId();
-        }
-        return userRepository.findByUsername(userDetails.getUsername())
-                .map(User::getId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userDetails.getUsername()));
     }
 }

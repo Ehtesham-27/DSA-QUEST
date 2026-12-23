@@ -6,7 +6,6 @@ import com.questdsa.entity.battle.BattleTestCase;
 import com.questdsa.entity.battle.BattleVerdict;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -28,7 +27,6 @@ public class CodeExecutionService {
     @Value("${questdsa.execution.max-source-length:65536}")
     private int maxSourceLength;
 
-    @Autowired
     public CodeExecutionService(
             @Qualifier("mockCodeExecutionProvider") CodeExecutionProvider mockProvider,
             @Qualifier("judge0CodeExecutionProvider") CodeExecutionProvider judge0Provider) {

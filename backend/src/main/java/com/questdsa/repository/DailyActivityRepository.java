@@ -28,7 +28,5 @@ public interface DailyActivityRepository extends JpaRepository<DailyActivity, Lo
     @Query("SELECT d.activityDate FROM DailyActivity d WHERE d.user.id = :userId AND d.questionsCompleted > 0 ORDER BY d.activityDate DESC")
     List<LocalDate> findActiveDatesByUserId(Long userId);
 
-    List<DailyActivity> findByUserIdOrderByActivityDateAsc(Long userId);
-
     List<DailyActivity> findByUserIdAndActivityDateBetweenOrderByActivityDateAsc(Long userId, LocalDate startDate, LocalDate endDate);
 }

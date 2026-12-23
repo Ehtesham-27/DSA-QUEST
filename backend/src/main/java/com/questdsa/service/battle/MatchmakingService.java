@@ -7,7 +7,6 @@ import com.questdsa.repository.UserRepository;
 import com.questdsa.repository.battle.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,7 +29,6 @@ public class MatchmakingService {
     private final UserRepository userRepository;
     private final EloRatingService eloRatingService;
 
-    @Autowired
     public MatchmakingService(
             BattleQueueEntryRepository queueEntryRepository,
             BattleRepository battleRepository,
