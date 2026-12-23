@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import {
@@ -56,17 +56,18 @@ export default function Dashboard() {
   const dayProgress = getDayProgress(currentDayQuestions);
 
   // Activity heatmap data (last 30 days)
+  const [today] = useState(() => new Date());
   const heatmapData = useMemo(() => {
     const days: { date: string; count: number }[] = [];
     for (let i = 29; i >= 0; i--) {
-      const d = new Date();
+      const d = new Date(today);
       d.setDate(d.getDate() - i);
       const dateStr = d.toISOString().split('T')[0];
       const record = streakHistory.find(r => r.date === dateStr);
       days.push({ date: dateStr, count: record?.questionsCompleted || 0 });
     }
     return days;
-  }, [streakHistory]);
+  }, [streakHistory, today]);
 
   const topicColors = ['#F2B8A8', '#B9D8C5', '#D1C5F4', '#F4D99D', '#BBD5ED', '#E58D8D',
     '#F2B8A8', '#B9D8C5', '#D1C5F4', '#F4D99D', '#BBD5ED', '#E58D8D'];

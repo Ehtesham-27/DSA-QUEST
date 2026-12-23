@@ -64,7 +64,7 @@ export default function Questions() {
     }
 
     return result;
-  }, [questions, search, filterTopic, filterDifficulty, filterStatus, filterSection, sortBy]);
+  }, [questions, search, filterTopic, filterDifficulty, filterStatus, filterSection, filterPattern, sortBy]);
 
   const solved = questions.filter(q => q.status === 'Done').length;
 

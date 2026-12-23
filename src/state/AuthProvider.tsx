@@ -1,24 +1,11 @@
-import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
+import { useState, useEffect, useCallback, type ReactNode } from 'react';
+import { AuthContext } from '../hooks/useAuth';
 import type { User } from '../types/auth';
 import { authApi } from '../services/api/authApi';
 import { userApi } from '../services/api/userApi';
 import { setOnAuthFailed } from '../services/api/client';
 import type { AuthResponse, UpdateProfileRequest, UpdateSettingsRequest } from '../services/api/types';
 import { findUserByUsernameOrEmail, resetPasswordForUser } from '../services/userDatabase';
-
-interface AuthContextType {
-  user: User | null;
-  isAuthenticated: boolean;
-  isLoading: boolean;
-  login: (identifier: string, password: string, rememberMe?: boolean) => Promise<void>;
-  googleLogin: (idToken: string, linkPassword?: string) => Promise<void>;
-  register: (params: { fullName: string; username: string; email: string; password: string; avatar?: string }) => Promise<User>;
-  logout: () => Promise<void>;
-  updateProfile: (updates: Partial<User>) => Promise<void>;
-  resetPassword: (identifier: string, newPassword: string) => Promise<void>;
-}
-
-const AuthContext = createContext<AuthContextType | null>(null);
 
 async function loadUser(account: AuthResponse['user'], registration?: { avatar?: string }): Promise<User> {
   const [profile, settings] = await Promise.all([
@@ -170,10 +157,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used within an AuthProvider');
-  return ctx;
 }

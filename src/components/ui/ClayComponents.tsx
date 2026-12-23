@@ -11,7 +11,7 @@ interface ClayCardProps {
   style?: React.CSSProperties;
 }
 
-export const AVATAR_ICONS: Record<string, React.ComponentType<{ size?: number; color?: string; className?: string; strokeWidth?: number }>> = {
+const AVATAR_ICONS: Record<string, React.ComponentType<{ size?: number; color?: string; className?: string; strokeWidth?: number }>> = {
   warrior: Swords,
   wizard: Sparkles,
   ninja: Zap,

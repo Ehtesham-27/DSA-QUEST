@@ -155,7 +155,7 @@ export default function SettingsPage() {
                     {isSuccess && <CircleCheck size={14} className="text-[#69B990] flex-shrink-0" />}
                     {isError && <CircleAlert size={14} className="text-[#E58D8D] flex-shrink-0" />}
                     {isWarning && !isError && <AlertTriangle size={14} className="text-[#E9B95B] flex-shrink-0" />}
-                    <span>{line.replace(/^[✅❌⚠️✓⚠]\s*/, '')}</span>
+                    <span>{line.replace(/^(?:⚠\uFE0F?|[✅❌✓])\s*/u, '')}</span>
                   </div>
                 );
               })}

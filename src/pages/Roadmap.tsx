@@ -71,19 +71,14 @@ export default function Roadmap() {
   // Curriculum Expansion
   const [expandedTopic, setExpandedTopic] = useState<number | null>(null);
 
-  // Load Active Roadmap from Backend
-  const fetchActiveRoadmap = async () => {
-    if (!isAuthenticated) return;
-    try {
-      const active = await roadmapApi.getActiveRoadmap();
-      setActiveRoadmap(active);
-    } catch {
-      setActiveRoadmap(null);
-    }
-  };
-
   useEffect(() => {
-    fetchActiveRoadmap();
+    if (!isAuthenticated) return;
+    let active = true;
+    roadmapApi.getActiveRoadmap().then(
+      roadmap => { if (active) setActiveRoadmap(roadmap); },
+      () => { if (active) setActiveRoadmap(null); },
+    );
+    return () => { active = false; };
   }, [isAuthenticated]);
 
   // Request Preview for Selected Duration

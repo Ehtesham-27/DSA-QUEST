@@ -25,17 +25,14 @@ export default function MigrationModal({ isOpen, onClose, onSuccess }: Migration
   const [migrationResult, setMigrationResult] = useState<MigrationResult | null>(null);
 
   useEffect(() => {
-    if (isOpen) {
-      checkLocalMigrationStatus().then(status => {
-        setUnmigratedUsers(status.unmigratedUsers);
-        if (status.unmigratedUsers.length > 0 && !selectedUser) {
-          setSelectedUser(status.unmigratedUsers[0]);
-        }
-      });
-      setErrorMsg(null);
-      setMigrationResult(null);
-      setPassword('');
-    }
+    if (!isOpen) return;
+    let active = true;
+    checkLocalMigrationStatus().then(({ unmigratedUsers }) => {
+      if (!active) return;
+      setUnmigratedUsers(unmigratedUsers);
+      setSelectedUser(previous => previous ?? unmigratedUsers[0] ?? null);
+    });
+    return () => { active = false; };
   }, [isOpen]);
 
   async function handleStartMigration(e: React.FormEvent) {
@@ -65,12 +62,19 @@ export default function MigrationModal({ isOpen, onClose, onSuccess }: Migration
 
   if (!isOpen) return null;
 
+  function handleClose() {
+    setErrorMsg(null);
+    setMigrationResult(null);
+    setPassword('');
+    onClose();
+  }
+
   return (
     <AnimatePresence>
       <div
         className="fixed inset-0 z-50 flex items-center justify-center p-4"
         style={{ background: 'rgba(0,0,0,0.4)' }}
-        onClick={onClose}
+        onClick={handleClose}
       >
         <motion.div
           initial={{ scale: 0.9, opacity: 0 }}
@@ -91,7 +95,7 @@ export default function MigrationModal({ isOpen, onClose, onSuccess }: Migration
                 <p className="text-xs text-[#77727D]">Sync local IndexedDB progress to QuestDSA Cloud</p>
               </div>
             </div>
-            <button onClick={onClose} className="p-1.5 rounded-xl hover:bg-black/5 cursor-pointer text-[#77727D]">
+            <button onClick={handleClose} className="p-1.5 rounded-xl hover:bg-black/5 cursor-pointer text-[#77727D]">
               <X size={18} />
             </button>
           </div>
@@ -116,7 +120,7 @@ export default function MigrationModal({ isOpen, onClose, onSuccess }: Migration
               )}
 
               <div className="pt-2 flex justify-end">
-                <ClayButton color="#D1C5F4" onClick={onClose}>
+                <ClayButton color="#D1C5F4" onClick={handleClose}>
                   Continue to QuestDSA
                 </ClayButton>
               </div>
@@ -127,7 +131,7 @@ export default function MigrationModal({ isOpen, onClose, onSuccess }: Migration
               <div className="font-bold text-[#302E35] mb-1">No Local Data Found</div>
               <p className="text-xs text-[#77727D]">All accounts are already synchronized with QuestDSA Cloud.</p>
               <div className="mt-4">
-                <ClayButton color="#F8F5EF" onClick={onClose}>Close</ClayButton>
+                <ClayButton color="#F8F5EF" onClick={handleClose}>Close</ClayButton>
               </div>
             </div>
           ) : (
@@ -190,7 +194,7 @@ export default function MigrationModal({ isOpen, onClose, onSuccess }: Migration
               )}
 
               <div className="pt-2 flex justify-end gap-2">
-                <ClayButton color="#F2F0EA" onClick={onClose} type="button">
+                <ClayButton color="#F2F0EA" onClick={handleClose} type="button">
                   Cancel
                 </ClayButton>
                 <ClayButton color="#D1C5F4" type="submit" disabled={isMigrating}>

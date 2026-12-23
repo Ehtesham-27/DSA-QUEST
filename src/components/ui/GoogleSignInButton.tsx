@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import { ClayButton } from './ClayComponents';
 
 declare global {
@@ -44,29 +44,23 @@ export default function GoogleSignInButton({
   disabled = false,
   text = 'signin_with',
 }: GoogleSignInButtonProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [scriptState, setScriptState] = useState<'loading' | 'ready' | 'failed'>('loading');
-  const [buttonRendered, setButtonRendered] = useState(false);
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+  const [scriptState, setScriptState] = useState<'loading' | 'ready' | 'failed'>(() => {
+    if (!clientId) return 'failed';
+    return window.google?.accounts?.id ? 'ready' : 'loading';
+  });
 
-  // Stable callback refs to prevent unnecessary re-initializations
+  // Keep the SDK callback current without reinitializing the button on every render.
   const onSuccessRef = useRef(onSuccess);
-  onSuccessRef.current = onSuccess;
   const onErrorRef = useRef(onError);
-  onErrorRef.current = onError;
+  useLayoutEffect(() => {
+    onSuccessRef.current = onSuccess;
+    onErrorRef.current = onError;
+  }, [onSuccess, onError]);
 
-  // 1. Robust Google Identity Services script loader
   useEffect(() => {
-    if (!clientId) {
-      setScriptState('failed');
-      return;
-    }
-
-    // If already loaded in window
-    if (window.google?.accounts?.id) {
-      setScriptState('ready');
-      return;
-    }
+    if (!clientId || scriptState === 'ready') return;
+    if (scriptState === 'failed' && window.google?.accounts?.id) return;
 
     let isMounted = true;
     let pollInterval: number | null = null;
@@ -124,13 +118,10 @@ export default function GoogleSignInButton({
         script.removeEventListener('error', onScriptFail);
       }
     };
-  }, [clientId]);
+  }, [clientId, scriptState]);
 
-  // 2. Render Google official button once script is ready and container is mounted
-  useEffect(() => {
-    if (scriptState !== 'ready' || !window.google?.accounts?.id || !containerRef.current || !clientId) {
-      return;
-    }
+  const renderButton = useCallback((container: HTMLDivElement | null) => {
+    if (!container || scriptState !== 'ready' || !window.google?.accounts?.id || !clientId) return;
 
     try {
       window.google.accounts.id.initialize({
@@ -147,8 +138,8 @@ export default function GoogleSignInButton({
       });
 
       // Clear container and render official Google button
-      containerRef.current.innerHTML = '';
-      window.google.accounts.id.renderButton(containerRef.current, {
+      container.innerHTML = '';
+      window.google.accounts.id.renderButton(container, {
         theme: 'outline',
         size: 'large',
         type: 'standard',
@@ -157,8 +148,6 @@ export default function GoogleSignInButton({
         width: 320,
         logo_alignment: 'left',
       });
-
-      setButtonRendered(true);
     } catch (err) {
       console.warn('Failed to render official Google Sign-In button:', err);
       setScriptState('failed');
@@ -185,12 +174,12 @@ export default function GoogleSignInButton({
     <div className="w-full flex flex-col items-center justify-center min-h-[44px]">
       {/* Official Google GSI container */}
       <div
-        ref={containerRef}
-        className={`flex justify-center w-full ${scriptState === 'ready' && buttonRendered ? '' : 'hidden'}`}
+        ref={renderButton}
+        className={`flex justify-center w-full ${scriptState === 'ready' ? '' : 'hidden'}`}
       />
 
       {/* Loading placeholder skeleton while Google script is initializing */}
-      {scriptState === 'loading' && !buttonRendered && (
+      {scriptState === 'loading' && (
         <div className="w-full max-w-[320px] h-[40px] rounded-full border border-[#E2D9F3] bg-[#F7F5FA] animate-pulse flex items-center justify-center gap-3">
           <div className="w-5 h-5 rounded-full bg-[#E2D9F3]" />
           <div className="w-32 h-3.5 rounded bg-[#E2D9F3]" />

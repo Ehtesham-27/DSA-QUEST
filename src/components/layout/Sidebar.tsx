@@ -4,9 +4,10 @@ import { motion } from 'framer-motion';
 import {
   LayoutDashboard, Target, Code2, CalendarDays, Map, RefreshCw,
   Brain, Trophy, ChartPie, Settings2, ChevronLeft, ChevronRight, Swords,
-  UserRound, LogOut, Sparkles, Shield, BookOpen, Zap
+  UserRound, LogOut
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import { UserAvatarIcon } from '../ui/ClayComponents';
 import { AVATAR_OPTIONS } from '../../types/auth';
 
 const navItems = [
@@ -24,23 +25,11 @@ const navItems = [
   { to: '/settings', icon: Settings2, label: 'Settings' },
 ];
 
-function getAvatarIcon(id?: string) {
-  switch (id) {
-    case 'wizard': return Sparkles;
-    case 'ninja': return Zap;
-    case 'archer': return Target;
-    case 'paladin': return Shield;
-    case 'scholar': return BookOpen;
-    default: return Swords;
-  }
-}
-
 export default function Sidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const { user, logout } = useAuth();
 
   const avatarObj = AVATAR_OPTIONS.find(a => a.id === user?.avatar) || AVATAR_OPTIONS[0];
-  const AvatarIcon = getAvatarIcon(user?.avatar);
 
   return (
     <>
@@ -136,7 +125,7 @@ export default function Sidebar() {
                   style={{ background: avatarObj.color }}
                   title={user.fullName}
                 >
-                  <AvatarIcon size={16} color="#302E35" strokeWidth={2} />
+                  <UserAvatarIcon avatar={user.avatar} size={16} color="#302E35" strokeWidth={2} />
                 </div>
                 {!collapsed && (
                   <div className="min-w-0 flex-1 text-left">

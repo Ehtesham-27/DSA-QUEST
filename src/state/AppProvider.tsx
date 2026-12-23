@@ -1,34 +1,17 @@
 import {
-  createContext,
-  useContext,
   useReducer,
   useEffect,
   useCallback,
   type ReactNode,
 } from 'react';
-import type { AppState, QuestionStatus } from '../types';
-import { getDefaultState } from '../state/defaultState';
-import { reducer, type Action } from '../state/reducer';
-import { loadAppState, loadActivity, toRevision } from '../state/loadAppState';
-import { useAuth } from './useAuth';
+import { AppContext } from '../hooks/useAppState';
+import type { QuestionStatus } from '../types';
+import { getDefaultState } from './defaultState';
+import { reducer } from './reducer';
+import { loadAppState, loadActivity, toRevision } from './loadAppState';
+import { useAuth } from '../hooks/useAuth';
 import { progressApi, toBackendStatus } from '../services/api/progressApi';
 import { revisionApi } from '../services/api/revisionApi';
-
-interface AppContextType {
-  state: AppState;
-  dispatch: React.Dispatch<Action>;
-  updateQuestionStatus: (questionId: number, status: QuestionStatus) => Promise<void>;
-  updateNotes: (questionId: number, notes: string) => Promise<void>;
-  toggleRevision: (questionId: number) => Promise<void>;
-  toggleReattempt: (questionId: number) => Promise<void>;
-  addRevisionRecord: (questionId: number, scheduledDate: string, mistakes?: string, correctApproach?: string) => Promise<void>;
-  completeRevisionRecord: (revisionId: string) => Promise<void>;
-  deleteRevisionRecord: (revisionId: string) => Promise<void>;
-  setActiveRoadmapState: (durationDays: number, startDate?: string) => void;
-  refreshAllData: () => Promise<void>;
-}
-
-const AppContext = createContext<AppContextType | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
@@ -182,10 +165,4 @@ export function AppProvider({ children }: { children: ReactNode }) {
       {children}
     </AppContext.Provider>
   );
-}
-
-export function useApp() {
-  const ctx = useContext(AppContext);
-  if (!ctx) throw new Error('useApp must be used within AppProvider');
-  return ctx;
 }

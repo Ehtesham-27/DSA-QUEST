@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -40,15 +40,14 @@ export default function BattleWorkspace() {
   const [showForfeitModal, setShowForfeitModal] = useState(false);
   const [showResultModal, setShowResultModal] = useState(false);
 
-  // Initial Data Fetch
-  const fetchBattleData = useCallback(async () => {
+  useEffect(() => {
     if (!battleId) return;
-    try {
-      const [battleRes, subsRes] = await Promise.all([
-        battleApi.getBattle(battleId),
-        battleApi.getSubmissions(battleId).catch(() => []),
-      ]);
-
+    let active = true;
+    Promise.all([
+      battleApi.getBattle(battleId),
+      battleApi.getSubmissions(battleId).catch(() => []),
+    ]).then(([battleRes, subsRes]) => {
+      if (!active) return;
       setBattle(battleRes);
       setSubmissions(subsRes || []);
 
@@ -67,16 +66,13 @@ export default function BattleWorkspace() {
       if (battleRes.status === 'COMPLETED') {
         setShowResultModal(true);
       }
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to load battle');
-    } finally {
-      setLoading(false);
-    }
+    }).catch(err => {
+      if (active) setErrorMsg(err.message || 'Failed to load battle');
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
   }, [battleId]);
-
-  useEffect(() => {
-    fetchBattleData();
-  }, [fetchBattleData]);
 
   // Polling for battle state, opponent updates, and timer
   useEffect(() => {
@@ -91,7 +87,7 @@ export default function BattleWorkspace() {
         if (battleRes.status === 'COMPLETED') {
           setShowResultModal(true);
         }
-      } catch (err) {
+      } catch {
         // Ignore polling errors
       }
     }, 2000);

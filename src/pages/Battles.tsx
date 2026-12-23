@@ -51,47 +51,44 @@ export default function Battles() {
   const [submittingChallenge, setSubmittingChallenge] = useState(false);
 
   // Load all initial data
-  const loadData = useCallback(async () => {
-    try {
-      setRefreshing(true);
-      const [statsRes, historyRes, lbRes, incRes, outRes, mmStatus] = await Promise.all([
-        battleApi.getMyStats().catch(() => null),
-        battleApi.getBattleHistory(0, 10).catch(() => ({ content: [] })),
-        battleApi.getLeaderboard(0, 10).catch(() => ({ content: [] })),
-        battleApi.getIncomingInvitations().catch(() => []),
-        battleApi.getOutgoingInvitations().catch(() => []),
-        battleApi.getMatchmakingStatus().catch(() => null),
-      ]);
-
+  const loadData = useCallback(() => {
+    return Promise.all([
+      battleApi.getMyStats().catch(() => null),
+      battleApi.getBattleHistory(0, 10).catch(() => ({ content: [] })),
+      battleApi.getLeaderboard(0, 10).catch(() => ({ content: [] })),
+      battleApi.getIncomingInvitations().catch(() => []),
+      battleApi.getOutgoingInvitations().catch(() => []),
+      battleApi.getMatchmakingStatus().catch(() => null),
+    ]).then(([statsRes, historyRes, lbRes, incRes, outRes, mmStatus]) => {
       if (statsRes) setStats(statsRes);
       if (historyRes?.content) setHistory(historyRes.content);
       if (lbRes?.content) setLeaderboard(lbRes.content);
       if (incRes) setIncomingInvites(incRes);
       if (outRes) setOutgoingInvites(outRes);
 
-      if (mmStatus?.queued) {
-        setIsQueued(true);
-      } else {
-        setIsQueued(false);
-      }
+      setIsQueued(!!mmStatus?.queued);
 
       // Check if there is an active battle in history
       const active = historyRes?.content?.find((b: BattleResponse) =>
         b.status === 'READY' || b.status === 'IN_PROGRESS' || b.status === 'WAITING_FOR_OPPONENT'
       );
       setActiveBattle(active || null);
-
-    } catch (e) {
+    }).catch(e => {
       console.error('Failed to load battle data', e);
-    } finally {
+    }).finally(() => {
       setLoading(false);
       setRefreshing(false);
-    }
-  }, [navigate]);
+    });
+  }, []);
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, [loadData]);
+
+  function refresh() {
+    setRefreshing(true);
+    void loadData();
+  }
 
   // Polling for matchmaking queue and incoming invitations
   useEffect(() => {
@@ -111,7 +108,7 @@ export default function Battles() {
         // Periodically poll incoming invites
         const incRes = await battleApi.getIncomingInvitations();
         setIncomingInvites(incRes || []);
-      } catch (e) {
+      } catch {
         // Ignore polling errors
       }
     }, 2000);
@@ -172,7 +169,7 @@ export default function Battles() {
       setShowChallengeModal(false);
       setFriendUsername('');
       setSuccessMsg(`Challenge invitation sent to ${friendUsername.trim()}!`);
-      loadData();
+      refresh();
       navigate(`/battles/${battle.id}`);
     } catch (err: any) {
       setErrorMsg(err.message || 'Failed to send challenge');
@@ -241,7 +238,7 @@ export default function Battles() {
 
         <div className="flex items-center gap-3">
           <button
-            onClick={() => loadData()}
+            onClick={refresh}
             className="p-2.5 rounded-2xl bg-white border border-black/5 hover:bg-black/5 text-[#6B6575] transition-colors"
             title="Refresh"
           >
