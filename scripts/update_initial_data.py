@@ -1,12 +1,19 @@
+import argparse
+import csv
 import json
-import openpyxl
 import re
 from pathlib import Path
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
+import openpyxl
+
+WORKBOOK = Path(__file__).with_name('DSA_Complete_Roadmap.xlsx')
+ROOT_DIR = WORKBOOK.resolve().parent.parent
+OUTPUT = ROOT_DIR / 'src/data/initialData.ts'
+SEED = ROOT_DIR / 'backend/src/main/resources/db/migration/V2__seed_catalog_data.sql'
+
 
 def extract_catalog():
-    wb = openpyxl.load_workbook(ROOT_DIR / 'DSA_Complete_Roadmap.xlsx', data_only=True)
+    wb = openpyxl.load_workbook(WORKBOOK, data_only=True)
 
     # 1. Extract Topics from 'Roadmap' sheet
     ws_rm = wb['Roadmap']
@@ -16,7 +23,6 @@ def extract_catalog():
         name = ws_rm.cell(r, 2).value
         sections = ws_rm.cell(r, 3).value
         why = ws_rm.cell(r, 4).value
-        problems = ws_rm.cell(r, 5).value
         if step is not None and name is not None:
             topics.append({
                 'id': int(step),
@@ -24,7 +30,6 @@ def extract_catalog():
                 'name': str(name).strip(),
                 'sections_summary': str(sections).strip() if sections else '',
                 'why_this_order': str(why).strip() if why else '',
-                'problem_count': int(problems) if problems else 0
             })
 
     print(f'Extracted {len(topics)} topics from Roadmap sheet')
@@ -40,17 +45,14 @@ def extract_catalog():
         clues = ws_pc.cell(r, 4).value
         idea = ws_pc.cell(r, 5).value
         comp = ws_pc.cell(r, 6).value
-        p_count = ws_pc.cell(r, 7).value
         if p_num is not None and p_name is not None:
             patterns.append({
                 'id': int(p_num),
-                'pattern_number': int(p_num),
                 'topic': str(t_name).strip() if t_name else '',
                 'pattern': str(p_name).strip(),
                 'recognition_clues': str(clues).strip() if clues else '',
                 'core_idea': str(idea).strip() if idea else '',
                 'typical_complexity': str(comp).strip() if comp else '',
-                'problem_count': int(p_count) if p_count else 0
             })
 
     print(f'Extracted {len(patterns)} patterns from Pattern Cheatsheet sheet')
@@ -85,40 +87,49 @@ def extract_catalog():
 
     print(f'Extracted {len(problems)} problems from DSA Sheet')
 
-    # Verify no missing topic_id
-    missing_topics = [p for p in problems if p['topic_id'] is None]
-    if missing_topics:
-        print('ERROR: Missing topic_id for:', set(p['topic'] for p in missing_topics))
-    else:
-        print('All 403 problems successfully mapped to topic_ids!')
-
     wb.close()
-    return  {
-        'topics': topics,
-        'patterns': patterns,
-        'problems': problems
-    }
+    if not problems or not topics or not patterns:
+        raise ValueError('Workbook contains an empty catalog section')
+    if len({p['id'] for p in problems}) != len(problems):
+        raise ValueError('Duplicate question IDs in workbook')
+    missing = {p['topic'] for p in problems if p['topic_id'] is None}
+    if missing:
+        raise ValueError(f'Unknown topics: {missing}')
+    return {'topics': topics, 'patterns': patterns, 'problems': problems}
 
+
+def check_seed(problems):
+    """Compare the original question IDs and titles with the historical V2 seed."""
+    titles = {q['id']: q['problem'].casefold() for q in problems}
+    sql = SEED.read_text(encoding='utf-8').split('INSERT INTO questions (', 1)[1]
+    checked = 0
+    for line in sql.splitlines():
+        row = line.strip()
+        if not row.startswith('('):
+            continue
+        columns = next(csv.reader([row.rstrip(',;')[1:-1]], quotechar="'", skipinitialspace=True))
+        if titles.get(int(columns[0])) != columns[3].casefold():
+            raise ValueError(f'V2 title mismatch for question {columns[0]}: {columns[3]}')
+        checked += 1
+        if row.endswith(';'):
+            break
+    if not checked:
+        raise ValueError('No V2 question rows found')
+    print(f'Checked {checked} original question titles against V2')
 
 
 def main():
+    parser = argparse.ArgumentParser(description='Refresh the bundled QuestDSA catalog.')
+    parser.add_argument('--check', action='store_true', help='Check the catalog and V2 titles without writing files')
+    args = parser.parse_args()
     catalog = extract_catalog()
 
-    # Read existing initialData to capture any user modifications for Q1-180
-    initial_data_path = ROOT_DIR / 'src' / 'data' / 'initialData.ts'
-    with open(initial_data_path, 'r', encoding='utf-8') as f:
-        existing_ts = f.read()
-
-    # Extract existing questions JSON block
+    # Preserve the seed progress stored in the TypeScript catalog.
+    existing_ts = OUTPUT.read_text(encoding='utf-8')
     match = re.search(r'export const INITIAL_QUESTIONS: Question\[\] = (\[[\s\S]*?\]);', existing_ts)
-    existing_map = {}
-    if match:
-        try:
-            parsed = json.loads(match.group(1))
-            for item in parsed:
-                existing_map[item['id']] = item
-        except Exception as e:
-            print("Could not parse existing questions json directly:", e)
+    if not match:
+        raise ValueError('Cannot read existing questions. Refusing to overwrite progress.')
+    existing_map = {item['id']: item for item in json.loads(match.group(1))}
 
     questions = []
     for p in catalog['problems']:
@@ -174,14 +185,18 @@ def main():
         ""
     ]
 
-    out_file = ROOT_DIR / 'src' / 'data' / 'initialData.ts'
-    with open(out_file, 'w', encoding='utf-8') as f:
-        f.write("\n".join(output_lines))
+    generated = "\n".join(output_lines)
+    if args.check:
+        check_seed(catalog['problems'])
+        if generated != existing_ts:
+            raise SystemExit('Catalog differs. Run python scripts/update_initial_data.py and review the diff.')
+        print('Bundled catalog matches the workbook')
+    elif generated != existing_ts:
+        OUTPUT.write_text(generated, encoding='utf-8')
+        print(f'Updated {OUTPUT}')
+    else:
+        print('Catalog already up to date')
 
-    print(f"Successfully generated {out_file}:")
-    print(f"  Questions: {len(questions)}")
-    print(f"  Topics: {len(topics)}")
-    print(f"  Patterns: {len(patterns)}")
 
 if __name__ == '__main__':
     main()

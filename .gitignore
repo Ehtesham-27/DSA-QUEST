@@ -19,11 +19,19 @@ build/
 
 # Java & Maven Build
 target/
-**/target/
 *.class
 *.jar
 *.war
 *.ear
+backend/**/*.nar
+backend/**/*.zip
+backend/**/*.tar.gz
+backend/**/*.rar
+backend/**/pom.xml.tag
+backend/**/pom.xml.releaseBackup
+backend/**/pom.xml.versionsBackup
+backend/**/pom.xml.next
+backend/**/release.properties
 
 # Local Environment & Application Secrets
 .env
@@ -43,7 +51,13 @@ task.md
 REMOTE_TESTING_READINESS.md
 docs/PROJECT_COMPLETION_LOG.md
 
+# Catalog tools
+__pycache__/
+*.pyc
+~$*.xlsx
+
 # IDE & Agent Temporary Files
+backend/**/.vscode/
 .vscode/*
 !.vscode/extensions.json
 .idea/
